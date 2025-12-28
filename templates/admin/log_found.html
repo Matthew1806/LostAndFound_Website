@@ -1,0 +1,138 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Admin - Log Found Item - BatStateU Lost & Found{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold text-batstateU-red mb-2">📦 Log Found Item</h1>
+        <p class="text-gray-600">Fast logging - Complete in under 10 seconds</p>
+    </div>
+    
+    <div class="card p-8">
+        <form method="POST" enctype="multipart/form-data" id="log-found-form">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Left Column: Item Details -->
+                <div class="space-y-6">
+                    <h2 class="text-2xl font-bold mb-6">Item Details</h2>
+                    
+                    <!-- Category -->
+                    <div>
+                        <label for="category" class="block text-sm font-medium text-gray-700 mb-2">Category *</label>
+                        <select id="category" name="category" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-batstateU-red focus:border-transparent">
+                            <option value="">Select category...</option>
+                            {% for cat_id, cat_name in categories %}
+                                <option value="{{ cat_id }}">{{ cat_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <!-- Color -->
+                    <div>
+                        <label for="color" class="block text-sm font-medium text-gray-700 mb-2">Color</label>
+                        <input type="text" id="color" name="color" placeholder="e.g., Black, Red"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-batstateU-red focus:border-transparent">
+                    </div>
+                    
+                    <!-- Location Found -->
+                    <div>
+                        <label for="location_found" class="block text-sm font-medium text-gray-700 mb-2">Location Found *</label>
+                        <input type="text" id="location_found" name="location_found" placeholder="e.g., Library 2nd Floor" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-batstateU-red focus:border-transparent">
+                    </div>
+                    
+                    <!-- Date Found -->
+                    <div>
+                        <label for="date_found" class="block text-sm font-medium text-gray-700 mb-2">Date Found *</label>
+                        <input type="date" id="date_found" name="date_found" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-batstateU-red focus:border-transparent">
+                    </div>
+                </div>
+                
+                <!-- Right Column: Additional Info -->
+                <div class="space-y-6">
+                    <h2 class="text-2xl font-bold mb-6">Additional Info</h2>
+                    
+                    <!-- Description -->
+                    <div>
+                        <label for="description" class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                        <textarea id="description" name="description" rows="3" placeholder="Any identifying marks, brand, condition..."
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-batstateU-red focus:border-transparent"></textarea>
+                    </div>
+                    
+                    <!-- Storage Location -->
+                    <div>
+                        <label for="storage_location" class="block text-sm font-medium text-gray-700 mb-2">Storage Location</label>
+                        <input type="text" id="storage_location" name="storage_location" placeholder="e.g., Shelf A3, Cabinet 2"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-batstateU-red focus:border-transparent">
+                    </div>
+                    
+                    <!-- Photo Upload -->
+                    <div>
+                        <label for="image" class="block text-sm font-medium text-gray-700 mb-2">📸 Photo</label>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center cursor-pointer hover:border-batstateU-red transition"
+                            onclick="document.getElementById('image').click()">
+                            <input type="file" id="image" name="image" accept="image/*" class="hidden">
+                            <p class="text-sm text-gray-600">Click to upload photo</p>
+                        </div>
+                        <p id="file-name" class="mt-2 text-sm text-gray-600"></p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Auto-Matching Info -->
+            <div class="mt-8 bg-batstateU-blue bg-opacity-10 border border-batstateU-blue rounded-lg p-4 mb-6">
+                <p class="text-batstateU-blue font-medium">✨ System will automatically find matches and send notifications to users!</p>
+            </div>
+            
+            <!-- Submit Buttons -->
+            <div class="flex gap-4 justify-end">
+                <button type="reset" class="btn-outline">Clear Form</button>
+                <button type="submit" class="btn-primary">
+                    ✅ Log Item & Find Matches
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Quick Tips -->
+    <div class="mt-8 bg-yellow-50 border border-yellow-200 rounded-lg p-6">
+        <h3 class="font-bold text-yellow-900 mb-3">⚡ Pro Tips for Fast Logging</h3>
+        <ul class="text-sm text-yellow-800 space-y-2">
+            <li>✓ Focus on category, color, and location - these are key for matching</li>
+            <li>✓ Take a quick photo from your phone camera for better identification</li>
+            <li>✓ Use consistent location names (e.g., "Library 2nd Floor" not "2nd floor of lib")</li>
+            <li>✓ Add storage location for easy retrieval when claimed</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+document.getElementById('image')?.addEventListener('change', function(e) {
+    const fileName = e.target.files[0]?.name || '';
+    document.getElementById('file-name').textContent = fileName ? `✅ ${fileName}` : '';
+});
+
+document.getElementById('log-found-form')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    
+    fetch('/admin/log-found', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(`✅ Item logged!\n\n${data.message}`);
+            document.getElementById('log-found-form').reset();
+        } else {
+            alert('❌ Error: ' + data.error);
+        }
+    })
+    .catch(error => console.error('Error:', error));
+});
+</script>
+{% endblock %}

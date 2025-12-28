@@ -1,0 +1,197 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Edit Item - BatStateU Lost & Found{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="mb-8">
+        <a href="{{ url_for('admin.items_list') }}" class="text-blue-600 hover:text-blue-800 mb-4 inline-flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            Back to Items
+        </a>
+        <h1 class="text-4xl font-bold text-gray-900 mb-2">✏️ Edit Found Item</h1>
+        <p class="text-gray-600">Item ID: {{ item.id }} | Status: <span class="badge badge-{% if item.status == 'returned' %}success{% elif item.status == 'unclaimed' %}warning{% else %}info{% endif %}">{{ item.status.upper() }}</span></p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Left Sidebar: Item Image/Summary -->
+        <div class="lg:col-span-1">
+            <div class="card p-6 sticky top-6">
+                <div class="text-center mb-6">
+                    {% if item.image_filename %}
+                        <img src="{{ url_for('static', filename='uploads/' + item.image_filename) }}" 
+                             alt="{{ item.category }}" class="w-full h-48 object-cover rounded-lg mb-4">
+                    {% else %}
+                        <div class="w-full h-48 bg-gray-200 rounded-lg flex items-center justify-center mb-4">
+                            <span class="text-4xl">📦</span>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="space-y-4 text-sm">
+                    <div>
+                        <p class="text-gray-600 font-medium">Category</p>
+                        <p class="text-lg font-bold text-gray-900">{{ item.category }}</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 font-medium">Status</p>
+                        <p class="badge badge-{% if item.status == 'returned' %}success{% elif item.status == 'unclaimed' %}warning{% else %}info{% endif %}">{{ item.status.upper() }}</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 font-medium">Date Found</p>
+                        <p class="text-gray-900">{{ item.date_found.strftime('%b %d, %Y') }}</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 font-medium">Reported By</p>
+                        <p class="text-gray-900">
+                            {% if item.finder %}
+                                {{ item.finder.full_name or item.finder.email }}
+                            {% else %}
+                                Admin
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="mt-6 pt-6 border-t border-gray-200 space-y-2">
+                    {% if item.status != 'returned' %}
+                        <form method="POST" action="{{ url_for('admin.mark_returned', item_id=item.id) }}" style="display:inline;">
+                            <button type="submit" class="w-full btn btn-success text-sm">
+                                ✓ Mark as Returned
+                            </button>
+                        </form>
+                    {% endif %}
+                    <a href="{{ url_for('main.item_detail', item_type='found', item_id=item.id) }}" 
+                       class="w-full btn btn-outline text-center text-sm">
+                        👁️ View Public Page
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Edit Form -->
+        <div class="lg:col-span-2">
+            <form method="POST" class="card p-8">
+                <h2 class="text-2xl font-bold mb-6">Edit Details</h2>
+
+                <div class="space-y-6">
+                    <!-- Category -->
+                    <div>
+                        <label for="category" class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                        <select id="category" name="category" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="">Select category...</option>
+                            {% for cat_id, cat_name in categories %}
+                                <option value="{{ cat_id }}" {% if item.category == cat_id %}selected{% endif %}>{{ cat_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Color -->
+                    <div>
+                        <label for="color" class="block text-sm font-medium text-gray-700 mb-2">Color</label>
+                        <input type="text" id="color" name="color" placeholder="e.g., Black, Red, Blue"
+                            value="{{ item.color or '' }}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+
+                    <!-- Location Found -->
+                    <div>
+                        <label for="location_found" class="block text-sm font-medium text-gray-700 mb-2">Location Found</label>
+                        <input type="text" id="location_found" name="location_found" 
+                            placeholder="e.g., Library 2nd Floor, Student Center"
+                            value="{{ item.location_found or '' }}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+
+                    <!-- Storage Location -->
+                    <div>
+                        <label for="storage_location" class="block text-sm font-medium text-gray-700 mb-2">Storage Location</label>
+                        <input type="text" id="storage_location" name="storage_location" 
+                            placeholder="e.g., Lost & Found Office, Drawer A-12"
+                            value="{{ item.storage_location or '' }}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+
+                    <!-- Description -->
+                    <div>
+                        <label for="description" class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                        <textarea id="description" name="description" rows="5" 
+                            placeholder="Add or update item description, features, unique identifiers..."
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">{{ item.description or '' }}</textarea>
+                    </div>
+
+                    <!-- Matching Status -->
+                    {% if item.matched_count > 0 %}
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                        <p class="text-sm text-blue-900">
+                            <strong>⚡ This item has {{ item.matched_count }} matching lost report(s)</strong>
+                        </p>
+                        <p class="text-sm text-blue-700 mt-2">
+                            The system has automatically matched this found item with lost reports. Check the admin dashboard for potential claims.
+                        </p>
+                    </div>
+                    {% endif %}
+
+                    <!-- Form Actions -->
+                    <div class="flex gap-4 pt-6">
+                        <button type="submit" class="btn btn-primary flex-1">
+                            💾 Save Changes
+                        </button>
+                        <a href="{{ url_for('admin.items_list') }}" class="btn btn-outline flex-1 text-center">
+                            ✕ Cancel
+                        </a>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Item Metadata -->
+            <div class="card p-6 mt-6 bg-gray-50">
+                <h3 class="font-bold mb-3">📋 Item Information</h3>
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <p class="text-gray-600">Item ID</p>
+                        <p class="font-mono text-gray-900">{{ item.id }}</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Created</p>
+                        <p class="text-gray-900">{{ item.logged_at.strftime('%b %d, %Y at %I:%M %p') }}</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Last Updated</p>
+                        <p class="text-gray-900">{{ item.updated_at.strftime('%b %d, %Y at %I:%M %p') }}</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Reported By</p>
+                        <p class="text-gray-900">
+                            {% if item.finder %}
+                                {{ item.finder.full_name or item.finder.email }}
+                            {% else %}
+                                System Admin
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.badge {
+    @apply inline-block px-3 py-1 rounded-full text-xs font-semibold;
+}
+.badge-success {
+    @apply bg-green-100 text-green-800;
+}
+.badge-warning {
+    @apply bg-yellow-100 text-yellow-800;
+}
+.badge-info {
+    @apply bg-blue-100 text-blue-800;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Search Results - BatStateU Lost & Found{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-4xl font-bold text-gray-900 mb-2">Search Results</h1>
+    <p class="text-gray-600">Found {{ items.total }} item(s) matching your search</p>
+</div>
+
+<!-- Search Form -->
+<div class="bg-white rounded-xl shadow-card p-8 mb-8">
+    <h2 class="text-2xl font-bold mb-6 text-gray-900">🔍 Refine Your Search</h2>
+    
+    <form method="GET" action="/search" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Search Term</label>
+            <input type="text" name="q" placeholder="Item, color, description..." value="{{ query }}"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+        </div>
+        
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+            <select name="category" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                <option value="">All Categories</option>
+                {% for cat_id, cat_name in categories %}
+                    <option value="{{ cat_id }}" {% if category == cat_id %}selected{% endif %}>{{ cat_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Location</label>
+            <input type="text" name="location" placeholder="Library, Gym..." value="{{ location }}"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+        </div>
+        
+        <div class="flex items-end gap-2">
+            <button type="submit" class="btn-primary w-full">Search</button>
+            <a href="/" class="btn-secondary w-full text-center">Clear</a>
+        </div>
+    </form>
+</div>
+
+<!-- Results -->
+{% if items.items %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+        {% for item in items.items %}
+            <div class="card p-4 hover:shadow-hover cursor-pointer transition-all">
+                <!-- Item Image -->
+                {% if item.image_filename %}
+                    <img src="/static/uploads/{{ item.image_filename }}" alt="{{ item.category }}" class="w-full h-48 object-cover rounded-lg mb-4">
+                {% else %}
+                    <div class="w-full h-48 bg-gradient-to-br from-blue-100 to-blue-50 rounded-lg mb-4 flex items-center justify-center text-6xl">
+                        📦
+                    </div>
+                {% endif %}
+                
+                <!-- Item Details -->
+                <h3 class="font-bold text-lg mb-2">{{ item.category.replace('_', ' ').title() }}</h3>
+                
+                {% if item.color %}
+                    <p class="text-sm text-gray-600 mb-2">🎨 {{ item.color }}</p>
+                {% endif %}
+                
+                <p class="text-sm text-gray-600 mb-2">📍 {{ item.location_found }}</p>
+                <p class="text-sm text-gray-600 mb-4">📅 {{ item.date_found.strftime('%B %d, %Y') }}</p>
+                
+                {% if item.description %}
+                    <p class="text-sm text-gray-700 mb-4 line-clamp-2">{{ item.description }}</p>
+                {% endif %}
+                
+                <!-- Status Badge -->
+                <div class="mb-4">
+                    <span class="badge-status
+                        {% if item.status == 'found' %}bg-blue-100 text-blue-800
+                        {% elif item.status == 'matched' %}bg-green-100 text-green-800
+                        {% else %}bg-gray-100 text-gray-800
+                        {% endif %}">
+                        {{ item.status.replace('_', ' ').title() }}
+                    </span>
+                </div>
+                
+                <a href="/item/{{ item.id }}" class="btn-primary w-full text-center">View Details →</a>
+            </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if items.pages > 1 %}
+        <div class="mt-12 flex justify-center items-center space-x-4">
+            {% if items.has_prev %}
+                <a href="?q={{ query }}&category={{ category }}&location={{ location }}&page={{ items.prev_num }}" class="btn-secondary">← Previous</a>
+            {% endif %}
+            
+            <span class="text-gray-600">
+                Page <strong>{{ items.page }}</strong> of <strong>{{ items.pages }}</strong>
+            </span>
+            
+            {% if items.has_next %}
+                <a href="?q={{ query }}&category={{ category }}&location={{ location }}&page={{ items.next_num }}" class="btn-secondary">Next →</a>
+            {% endif %}
+        </div>
+    {% endif %}
+{% else %}
+    <!-- No Results -->
+    <div class="card p-12 text-center">
+        <div class="text-6xl mb-4">🔍</div>
+        <h2 class="text-2xl font-bold text-gray-900 mb-4">No Items Found</h2>
+        <p class="text-gray-600 mb-8">Try adjusting your search terms or filters.</p>
+        
+        <div class="space-y-4">
+            <a href="/" class="btn-primary inline-block">← Back to Home</a>
+            
+            {% if current_user.is_authenticated %}
+                <div class="text-sm text-gray-600 mt-8">
+                    <p class="mb-4">Can't find your lost item?</p>
+                    <a href="/user/report-lost" class="btn-outline">Report a Lost Item</a>
+                </div>
+            {% else %}
+                <div class="text-sm text-gray-600 mt-8">
+                    <p class="mb-4">Sign in to report lost items and get match notifications</p>
+                    <a href="/auth/register" class="btn-primary">Create Account</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+
+<!-- Info Box -->
+<div class="mt-12 bg-blue-50 border border-blue-200 rounded-lg p-6 text-center">
+    <p class="text-sm text-blue-900">
+        <strong>💡 Tip:</strong> If you don't see your item, report it as lost and we'll notify you if we find a match!
+    </p>
+</div>
+
+{% endblock %}

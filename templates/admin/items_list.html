@@ -1,0 +1,97 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Found Items - Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-900 mb-2">📦 Found Items Inventory</h1>
+    <p class="text-gray-600">Manage all items logged in the system</p>
+</div>
+
+<!-- Search and Filter -->
+<div class="bg-white rounded-xl shadow-card p-6 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <input type="text" placeholder="Search by category, color, location..." 
+            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+        <select class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            <option>All Categories</option>
+            <option>Electronics</option>
+            <option>Documents</option>
+            <option>Bags & Wallets</option>
+            <option>Keys</option>
+            <option>Clothing</option>
+        </select>
+        <select class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            <option>All Locations</option>
+            <option>Library</option>
+            <option>Cafeteria</option>
+            <option>Gym</option>
+        </select>
+        <button class="btn-primary">🔍 Filter</button>
+    </div>
+</div>
+
+<!-- Items Table -->
+<div class="bg-white rounded-xl shadow-card overflow-hidden">
+    <table class="w-full">
+        <thead class="bg-gray-50 border-b">
+            <tr>
+                <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Item</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Category</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Location</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Date Found</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Status</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Actions</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y">
+            {% if items %}
+                {% for item in items %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4">
+                            <div class="font-medium text-gray-900">{{ item.category.replace('_', ' ').title() }}</div>
+                            {% if item.color %}<div class="text-sm text-gray-600">{{ item.color }}</div>{% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">{{ item.category.replace('_', ' ').title() }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">{{ item.location_found }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">{{ item.date_found.strftime('%b %d, %Y') }}</td>
+                        <td class="px-6 py-4">
+                            {% if item.claimed %}
+                                <span class="badge-approved">✓ Claimed</span>
+                            {% elif item.matched_count > 0 %}
+                                <span class="badge-matched">⚡ {{ item.matched_count }} Match</span>
+                            {% else %}
+                                <span class="badge-pending">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-sm">
+                            <a href="/admin/items/{{ item.id }}/edit" class="text-accent hover:underline">Edit</a>
+                            <span class="text-gray-300 mx-2">|</span>
+                            <a href="/admin/items/{{ item.id }}/delete" class="text-red-600 hover:underline">Delete</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="6" class="px-6 py-8 text-center text-gray-600">
+                        📭 No items found. <a href="/admin/log-found" class="text-accent hover:underline">Log a new item</a>
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+{% if items.pages > 1 %}
+    <div class="mt-6 flex justify-center items-center space-x-4">
+        {% if items.has_prev %}
+            <a href="?page={{ items.prev_num }}" class="btn-outline">← Previous</a>
+        {% endif %}
+        <span class="text-gray-600">Page {{ items.page }} of {{ items.pages }}</span>
+        {% if items.has_next %}
+            <a href="?page={{ items.next_num }}" class="btn-outline">Next →</a>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

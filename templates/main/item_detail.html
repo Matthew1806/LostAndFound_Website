@@ -1,0 +1,148 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Found Item Details - BatStateU Lost & Found{% endblock %}
+
+{% block content %}
+<!-- Back Link -->
+<div class="mb-6">
+    <a href="/" class="text-blue-600 hover:text-blue-800 font-medium">← Back to Search</a>
+</div>
+
+<!-- Item Details Card -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+    <!-- Image Section -->
+    <div class="md:col-span-1">
+        <div class="card p-6 sticky top-4">
+            {% if item.image_filename %}
+                <img src="/static/uploads/{{ item.image_filename }}" alt="{{ item.category }}" class="w-full h-96 object-cover rounded-lg mb-4">
+            {% else %}
+                <div class="w-full h-96 bg-gradient-to-br from-blue-100 to-blue-50 rounded-lg mb-4 flex items-center justify-center text-8xl">
+                    📦
+                </div>
+            {% endif %}
+            
+            <!-- Item Tag -->
+            <div class="bg-gray-100 rounded-lg p-4 text-center">
+                <p class="text-xs text-gray-600 mb-1">Item Tag</p>
+                <p class="font-mono font-bold text-lg">{{ item.item_tag_number }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Details Section -->
+    <div class="md:col-span-2">
+        <div class="card p-8">
+            <!-- Header -->
+            <div class="mb-8">
+                <div class="flex items-center justify-between mb-4">
+                    <h1 class="text-4xl font-bold">{{ item.category.replace('_', ' ').title() }}</h1>
+                    <span class="badge-status
+                        {% if item.status == 'found' %}bg-blue-100 text-blue-800
+                        {% elif item.status == 'matched' %}bg-green-100 text-green-800
+                        {% else %}bg-gray-100 text-gray-800
+                        {% endif %}">
+                        {{ item.status.replace('_', ' ').title() }}
+                    </span>
+                </div>
+            </div>
+            
+            <!-- Basic Information -->
+            <div class="space-y-6 mb-8">
+                {% if item.color %}
+                    <div class="pb-6 border-b border-gray-200">
+                        <p class="text-sm text-gray-600 mb-1">Color</p>
+                        <p class="text-lg font-semibold">🎨 {{ item.color }}</p>
+                    </div>
+                {% endif %}
+                
+                <div class="pb-6 border-b border-gray-200">
+                    <p class="text-sm text-gray-600 mb-1">Location Found</p>
+                    <p class="text-lg font-semibold">📍 {{ item.location_found }}</p>
+                </div>
+                
+                <div class="pb-6 border-b border-gray-200">
+                    <p class="text-sm text-gray-600 mb-1">Date Found</p>
+                    <p class="text-lg font-semibold">📅 {{ item.date_found.strftime('%B %d, %Y') }}</p>
+                </div>
+                
+                {% if item.description %}
+                    <div class="pb-6 border-b border-gray-200">
+                        <p class="text-sm text-gray-600 mb-2">Description</p>
+                        <p class="text-gray-700 leading-relaxed">{{ item.description }}</p>
+                    </div>
+                {% endif %}
+                
+                {% if item.finder %}
+                    <div class="pb-6 border-b border-gray-200">
+                        <p class="text-sm text-gray-600 mb-1">Reported By</p>
+                        <p class="text-lg font-semibold">{{ item.finder.get_full_name() }}</p>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <!-- Action Buttons -->
+            {% if current_user.is_authenticated and not is_owner and item.status in ['found', 'matched'] %}
+                <div class="space-y-4">
+                    <a href="/user/claim/{{ item.id }}" class="btn-primary w-full block text-center">
+                        🎁 This is My Item - Claim It
+                    </a>
+                    <button onclick="reportWrongItem()" class="btn-secondary w-full">
+                        ❌ Not My Item
+                    </button>
+                </div>
+            {% elif not current_user.is_authenticated %}
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 text-center mb-6">
+                    <p class="text-blue-900 mb-4">
+                        <strong>Sign in to claim this item</strong>
+                    </p>
+                    <a href="/auth/login" class="btn-primary inline-block">Login</a>
+                    <p class="text-sm text-blue-700 mt-4">
+                        Don't have an account? <a href="/auth/register" class="font-semibold hover:underline">Register here</a>
+                    </p>
+                </div>
+            {% endif %}
+            
+            <!-- Info Box -->
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-6 mt-8">
+                <h3 class="font-semibold text-gray-900 mb-3">📋 How to Claim</h3>
+                <ol class="space-y-2 text-sm text-gray-700">
+                    <li><strong>1.</strong> Click "This is My Item" button above</li>
+                    <li><strong>2.</strong> Verify ownership by providing details</li>
+                    <li><strong>3.</strong> Wait for admin approval</li>
+                    <li><strong>4.</strong> Pick up your item at Lost & Found Office</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Similar Items Section -->
+<div class="mt-12">
+    <h2 class="text-2xl font-bold mb-6">Other Found Items</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- You could add similar items here -->
+        <div class="card p-6 text-center opacity-50">
+            <p class="text-gray-600">No other similar items at the moment</p>
+        </div>
+    </div>
+</div>
+
+<!-- Contact Section -->
+<div class="mt-12 bg-blue-50 border border-blue-200 rounded-lg p-8 text-center">
+    <h3 class="text-xl font-bold text-gray-900 mb-3">Need Help?</h3>
+    <p class="text-gray-700 mb-6">Contact the Lost & Found Office for more information</p>
+    <div class="space-y-2 text-sm">
+        <p>📍 Admin Building, Lost & Found Office</p>
+        <p>📞 (043) 425-0139</p>
+        <p>⏰ Monday-Friday, 9:00 AM - 5:00 PM</p>
+    </div>
+</div>
+
+<script>
+function reportWrongItem() {
+    alert('Thank you for the feedback. This helps us improve our system.');
+    window.location.href = '/';
+}
+</script>
+
+{% endblock %}

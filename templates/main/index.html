@@ -1,0 +1,208 @@
+{% extends "base/layout.html" %}
+
+{% block title %}BatStateU Lost & Found - Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section with Status Ticker -->
+<div class="bg-gradient-to-r from-gray-900 to-gray-800 text-white rounded-xl p-12 mb-8 shadow-lg">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-5xl font-bold mb-4">Lost Something? We're Here to Help</h1>
+        <p class="text-xl mb-8 text-gray-300">BatStateU Campus Lost & Found Management System</p>
+        
+        <!-- Status Ticker -->
+        <div class="bg-gray-600 text-white p-4 rounded-lg mb-6 flex items-center shadow-md">
+            <svg class="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+            </svg>
+            <span class="font-semibold">✔ {{ returned_24h }} items returned to BatStateU students in the last 24 hours</span>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="flex flex-col sm:flex-row gap-4">
+            <a href="/user/report-lost" class="btn-primary">📝 Report Lost Item</a>
+            <a href="/user/report-found" class="btn-outline text-white border-white hover:bg-gray-700 hover:border-white">🔍 Found Items</a>
+        </div>
+    </div>
+</div>
+
+<!-- ID Express Lane - High Visibility CTA -->
+<div class="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-xl p-8 mb-12 shadow-lg hover:shadow-xl transition-all hover:scale-105">
+    <div class="flex items-center justify-between flex-col md:flex-row gap-4">
+        <div>
+            <h2 class="text-3xl font-bold mb-2">🎓 Lost your BatStateU ID?</h2>
+            <p class="text-blue-100">Check instantly in our ID Express Lane - Fast, Simple, Secure</p>
+        </div>
+        <a href="/id-express-lane" class="btn-outline text-white border-white hover:bg-blue-400 hover:border-white">Go to ID Express Lane →</a>
+    </div>
+</div>
+
+<!-- Search Section -->
+<section id="search" class="mb-12">
+    <div class="bg-white rounded-xl shadow-card p-8 mb-6">
+        <h2 class="text-3xl font-bold mb-8 text-gray-900">🔍 Search Found Items</h2>
+        
+        <!-- Live Search Filter -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <!-- Search Box -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Search by item, color, location...</label>
+                <input type="text" id="search-query" placeholder="e.g., iPhone, Black Bag, Blue Keys"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            
+            <!-- Category Filter -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                <select id="category-filter" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <option value="">All Categories</option>
+                    {% for cat_id, cat_name in categories %}
+                        <option value="{{ cat_id }}">{{ cat_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- Location Filter -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                <input type="text" id="location-filter" placeholder="e.g., Library, Cafeteria"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+        </div>
+        
+        <button onclick="performSearch()" class="btn-primary w-full">Search Items</button>
+    </div>
+    
+
+    <!-- Categorized Lost and Found Items -->
+    <div class="mb-12">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Lost Items -->
+            <div>
+                <h2 class="text-2xl font-bold mb-4 text-red-700 flex items-center">🔎 Recently Reported Lost Items</h2>
+                <div class="grid grid-cols-1 gap-4">
+                    {% if lost_items and lost_items|length > 0 %}
+                        {% for item in lost_items %}
+                        <div class="card p-4 hover:shadow-hover cursor-pointer" onclick="goToItem('{{ item.id }}')">
+                            <div class="flex items-center gap-4">
+                                {% if item.image_filename %}
+                                    <img src="/static/uploads/{{ item.image_filename }}" alt="{{ item.category }}" class="w-24 h-24 object-cover rounded-lg">
+                                {% else %}
+                                    <div class="w-24 h-24 bg-gray-200 rounded-lg flex items-center justify-center text-3xl">📦</div>
+                                {% endif %}
+                                <div>
+                                    <h3 class="font-bold text-lg mb-1">{{ item.category.replace('_', ' ').title() }}</h3>
+                                    {% if item.color %}<p class="text-sm text-gray-600">🎨 {{ item.color }}</p>{% endif %}
+                                    <p class="text-sm text-gray-600">📍 {{ item.location }}</p>
+                                    <p class="text-sm text-gray-600">📅 {{ item.date_lost.strftime('%B %d, %Y') }}</p>
+                                    {% if item.description %}<p class="text-xs text-gray-700 mt-1 line-clamp-2">{{ item.description }}</p>{% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-gray-500">No recent lost items reported.</p>
+                    {% endif %}
+                </div>
+            </div>
+            <!-- Found Items -->
+            <div>
+                <h2 class="text-2xl font-bold mb-4 text-green-700 flex items-center">🟢 Recently Logged Found Items</h2>
+                <div class="grid grid-cols-1 gap-4">
+                    {% if found_items and found_items|length > 0 %}
+                        {% for item in found_items %}
+                        <div class="card p-4 hover:shadow-hover cursor-pointer" onclick="goToItem('{{ item.id }}')">
+                            <div class="flex items-center gap-4">
+                                {% if item.image_filename %}
+                                    <img src="/static/uploads/{{ item.image_filename }}" alt="{{ item.category }}" class="w-24 h-24 object-cover rounded-lg">
+                                {% else %}
+                                    <div class="w-24 h-24 bg-gray-200 rounded-lg flex items-center justify-center text-3xl">📦</div>
+                                {% endif %}
+                                <div>
+                                    <h3 class="font-bold text-lg mb-1">{{ item.category.replace('_', ' ').title() }}</h3>
+                                    {% if item.color %}<p class="text-sm text-gray-600">🎨 {{ item.color }}</p>{% endif %}
+                                    <p class="text-sm text-gray-600">📍 {{ item.location_found }}</p>
+                                    <p class="text-sm text-gray-600">📅 {{ item.date_found.strftime('%B %d, %Y') }}</p>
+                                    {% if item.description %}<p class="text-xs text-gray-700 mt-1 line-clamp-2">{{ item.description }}</p>{% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-gray-500">No recent found items logged.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+    <!-- Feature 1: Report Lost Item -->
+    <div class="card p-6 hover:shadow-hover transition-all">
+        <div class="text-4xl mb-4">📝</div>
+        <h3 class="font-bold text-lg mb-3">30-Second Lost Item Report</h3>
+        <p class="text-gray-600 mb-4">Report lost items quickly with our wizard form. Just category, color, location, and you're done!</p>
+        <a href="/user/report-lost" class="text-accent font-medium hover:underline">Get Started →</a>
+    </div>
+
+    <!-- Feature 2: Report Found Item -->
+    <div class="card p-6 hover:shadow-hover transition-all">
+        <div class="text-4xl mb-4">📦</div>
+        <h3 class="font-bold text-lg mb-3">30-Second Found Item Report</h3>
+        <p class="text-gray-600 mb-4">Found something? Log it in seconds! Just category, color, location, and you're done!</p>
+        <a href="/user/report-found" class="text-accent font-medium hover:underline">Get Started →</a>
+    </div>
+
+    <!-- Feature 3: Instant Notifications -->
+    <div class="card p-6 hover:shadow-hover transition-all">
+        <div class="text-4xl mb-4">📧</div>
+        <h3 class="font-bold text-lg mb-3">Instant Notifications</h3>
+        <p class="text-gray-600 mb-4">Get email alerts when we find your lost item in the system.</p>
+        <a href="/auth/register" class="text-accent font-medium hover:underline">Sign Up Now →</a>
+    </div>
+</section>
+
+<!-- Security Message -->
+<div class="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-xl p-8 text-center shadow-lg">
+    <p class="text-xl font-bold mb-2">🛡️ Your BatStateU data is protected.</p>
+    <p class="text-blue-100">We use secure encryption and follow data protection best practices.</p>
+</div>
+
+<script>
+function performSearch() {
+    const query = document.getElementById('search-query').value;
+    const category = document.getElementById('category-filter').value;
+    const location = document.getElementById('location-filter').value;
+    
+    // Build query string
+    const params = new URLSearchParams();
+    if (query) params.append('q', query);
+    if (category) params.append('category', category);
+    if (location) params.append('location', location);
+    
+    window.location.href = `/search?${params.toString()}`;
+}
+
+function goToItem(itemId) {
+    window.location.href = `/item/${itemId}`;
+}
+
+function viewItem(itemId) {
+    window.location.href = `/item/${itemId}`;
+}
+
+// Real-time search as user types
+document.getElementById('search-query')?.addEventListener('keyup', debounce(function() {
+    // Could implement live search here
+}, 300));
+
+function debounce(func, wait) {
+    let timeout;
+    return function(...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), wait);
+    };
+}
+</script>
+{% endblock %}

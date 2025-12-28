@@ -1,0 +1,36 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Lost Item Details - BatStateU Lost & Found{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto mt-10">
+    <div class="card p-8">
+        <h1 class="text-3xl font-bold mb-6 text-center">Lost Item Details</h1>
+        <div class="mb-6">
+            <p class="text-gray-700 mb-2"><span class="font-semibold">Category:</span> {{ item.category.replace('_', ' ').title() }}</p>
+            <p class="text-gray-700 mb-2"><span class="font-semibold">Color:</span> {{ item.color or 'Not specified' }}</p>
+            <p class="text-gray-700 mb-2"><span class="font-semibold">Location:</span> {{ item.location }}</p>
+            <p class="text-gray-700 mb-2"><span class="font-semibold">Date Lost:</span> {{ item.date_lost.strftime('%B %d, %Y') }}</p>
+            {% if item.description %}
+            <p class="mb-1"><span class="font-semibold">Description:</span> {{ item.description }}</p>
+            {% endif %}
+            <p class="mb-1"><span class="font-semibold">Status:</span> <span class="badge-status {% if item.status == 'reported' %}bg-gray-200 text-gray-800{% elif item.status == 'matched' %}badge-matched{% elif item.status == 'approved' %}badge-approved{% else %}bg-gray-100 text-gray-700{% endif %}">{{ item.status.title() }}</span></p>
+        </div>
+        {% if item.matches %}
+        <div class="mb-6">
+            <h2 class="text-xl font-bold mb-2">Possible Matches</h2>
+            <ul class="text-sm space-y-1">
+                {% for match in item.matches %}
+                <li class="text-gray-700">
+                    • {{ match.found_item_ref.category.title() }} - Score: {{ match.confidence_score }}%
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        <div class="flex justify-center mt-8">
+            <a href="/user/dashboard" class="btn-secondary px-8 py-2">Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

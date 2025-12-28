@@ -1,0 +1,102 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Manage Lost Items - Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-900 mb-2">📋 Manage Lost Items</h1>
+    <p class="text-gray-600">View and manage all lost item reports submitted by users.</p>
+</div>
+
+<!-- Filter Section -->
+<div class="bg-white rounded-xl shadow-card p-6 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <input type="text" placeholder="Search by item name or student..." 
+            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+        <select class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            <option>All Status</option>
+            <option>Pending</option>
+            <option>Matched</option>
+            <option>Resolved</option>
+        </select>
+        <input type="date" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+        <button class="btn-primary">🔍 Search</button>
+    </div>
+</div>
+
+<!-- Reports Stats -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+    <div class="card p-6 text-center">
+        <div class="text-3xl font-bold text-accent">{{ stats.total_reports }}</div>
+        <p class="text-gray-600 text-sm mt-2">Total Reports</p>
+    </div>
+    <div class="card p-6 text-center">
+        <div class="text-3xl font-bold text-yellow-600">{{ stats.pending }}</div>
+        <p class="text-gray-600 text-sm mt-2">Pending Reports</p>
+    </div>
+    <div class="card p-6 text-center">
+        <div class="text-3xl font-bold text-green-600">{{ stats.resolved }}</div>
+        <p class="text-gray-600 text-sm mt-2">Resolved</p>
+    </div>
+    <div class="card p-6 text-center">
+        <div class="text-3xl font-bold text-purple-600">{{ stats.matched }}</div>
+        <p class="text-gray-600 text-sm mt-2">Matched with Found</p>
+    </div>
+</div>
+
+<!-- Reports Table -->
+<div class="bg-white rounded-xl shadow-card overflow-hidden">
+    <table class="w-full">
+        <thead class="bg-gray-50 border-b">
+            <tr>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Reporter</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Item</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Date Lost</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Location</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Status</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Actions</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y">
+            {% if reports %}
+                {% for report in reports %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4">
+                            <div class="font-medium">{{ report.reporter.first_name if report.reporter else 'N/A' }} {{ report.reporter.last_name if report.reporter else '' }}</div>
+                            <div class="text-sm text-gray-600">{{ report.reporter.email if report.reporter else '' }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="font-medium">{{ report.category.replace('_', ' ').title() }}</div>
+                            {% if report.color %}<div class="text-sm text-gray-600">{{ report.color }}</div>{% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-sm">{{ report.date_lost.strftime('%b %d, %Y') }}</td>
+                        <td class="px-6 py-4 text-sm">{{ report.location }}</td>
+                        <td class="px-6 py-4">
+                            {% if report.status == 'matched' %}
+                                <span class="badge-matched">⚡ Matched</span>
+                            {% elif report.status == 'resolved' %}
+                                <span class="badge-approved">✓ Resolved</span>
+                            {% else %}
+                                <span class="badge-pending">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-sm">
+                            <a href="/admin/reports/{{ report.id }}" class="text-accent hover:underline">View</a>
+                            <span class="text-gray-300 mx-2">|</span>
+                            {% if report.reporter %}
+                                <a href="/admin/contact/{{ report.reporter.id }}" class="text-accent hover:underline">Contact</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="6" class="px-6 py-8 text-center text-gray-600">
+                        No reports found
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

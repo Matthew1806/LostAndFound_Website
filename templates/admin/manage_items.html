@@ -1,0 +1,87 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Manage Items - Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-900 mb-2">⚙️ Manage Items</h1>
+    <p class="text-gray-600">Edit, delete, or view detailed information about items</p>
+</div>
+
+<!-- Quick Stats -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+    <div class="card p-6 text-center">
+        <div class="text-3xl font-bold text-accent">{{ stats.total_found }}</div>
+        <p class="text-gray-600 text-sm mt-2">Total Found Items</p>
+    </div>
+    <div class="card p-6 text-center">
+        <div class="text-3xl font-bold text-blue-600">{{ stats.pending }}</div>
+        <p class="text-gray-600 text-sm mt-2">Pending Items</p>
+    </div>
+    <div class="card p-6 text-center">
+        <div class="text-3xl font-bold text-green-600">{{ stats.claimed }}</div>
+        <p class="text-gray-600 text-sm mt-2">Claimed Items</p>
+    </div>
+    <div class="card p-6 text-center">
+        <div class="text-3xl font-bold text-yellow-600">{{ stats.expired }}</div>
+        <p class="text-gray-600 text-sm mt-2">Expired Items</p>
+    </div>
+</div>
+
+<!-- Bulk Actions -->
+<div class="bg-blue-50 border border-blue-200 rounded-xl p-6 mb-6">
+    <h3 class="font-semibold text-gray-900 mb-4">🔧 Bulk Actions</h3>
+    <div class="flex flex-wrap gap-3">
+        <button class="btn-secondary">📋 Mark as Claimed (Selected)</button>
+        <button class="btn-secondary">🗑️ Delete (Selected)</button>
+        <button class="btn-secondary">📸 Print Labels (Selected)</button>
+    </div>
+</div>
+
+<!-- Items Table -->
+<div class="bg-white rounded-xl shadow-card overflow-hidden">
+    <table class="w-full">
+        <thead class="bg-gray-50 border-b">
+            <tr>
+                <th class="px-6 py-3"><input type="checkbox"></th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Item</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Location</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Date Found</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Condition</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Actions</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y">
+            {% if items %}
+                {% for item in items %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4"><input type="checkbox"></td>
+                        <td class="px-6 py-4">
+                            <div class="font-medium">{{ item.category.replace('_', ' ').title() }}</div>
+                            <div class="text-sm text-gray-600">{{ item.color if item.color else 'No color specified' }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-sm">{{ item.location_found }}</td>
+                        <td class="px-6 py-4 text-sm">{{ item.date_found.strftime('%b %d, %Y') }}</td>
+                        <td class="px-6 py-4">
+                            <span class="badge-status">Good</span>
+                        </td>
+                        <td class="px-6 py-4 text-sm">
+                            <a href="/admin/items/{{ item.id }}" class="text-accent hover:underline">View</a>
+                            <span class="text-gray-300 mx-2">|</span>
+                            <a href="/admin/items/{{ item.id }}/edit" class="text-accent hover:underline">Edit</a>
+                            <span class="text-gray-300 mx-2">|</span>
+                            <a href="/admin/items/{{ item.id }}/delete" class="text-red-600 hover:underline">Delete</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="6" class="px-6 py-8 text-center text-gray-600">
+                        No items to manage
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

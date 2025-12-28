@@ -1,0 +1,231 @@
+{% extends "base/layout.html" %}
+
+{% block title %}My Dashboard - BatStateU Lost & Found{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-4xl font-bold text-gray-900 mb-2">My Dashboard</h1>
+    <p class="text-gray-600">Manage your lost items, found items, and claims</p>
+</div>
+
+
+<!-- Statistics Cards -->
+<div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
+    <div class="card p-6 text-center">
+        <div class="text-4xl mb-2">📋</div>
+        <p class="text-3xl font-bold text-accent">{{ stats.total_reported }}</p>
+        <p class="text-gray-600">Items Lost</p>
+    </div>
+    <div class="card p-6 text-center">
+        <div class="text-4xl mb-2">📦</div>
+        <p class="text-3xl font-bold text-blue-600">{{ stats.total_found }}</p>
+        <p class="text-gray-600">Found Items</p>
+    </div>
+    <div class="card p-6 text-center">
+        <div class="text-4xl mb-2">🔍</div>
+        <p class="text-3xl font-bold text-blue-600">{{ stats.total_claims }}</p>
+        <p class="text-gray-600">Claims Made</p>
+    </div>
+    <div class="card p-6 text-center">
+        <div class="text-4xl mb-2">⏳</div>
+        <p class="text-3xl font-bold text-yellow-500">{{ stats.pending_claims }}</p>
+        <p class="text-gray-600">Pending</p>
+    </div>
+    <div class="card p-6 text-center">
+        <div class="text-4xl mb-2">✅</div>
+        <p class="text-3xl font-bold text-green-600">{{ stats.approved_claims }}</p>
+        <p class="text-gray-600">Approved</p>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-xl p-8 mb-8 shadow-lg">
+    <p class="mb-4 font-semibold text-lg">Quick Actions:</p>
+    <div class="flex flex-col sm:flex-row gap-4">
+        <a href="/user/report-lost" class="btn-outline text-white border-white hover:bg-blue-400 hover:border-white">📝 Report Lost Item</a>
+        <a href="/user/report-found" class="btn-outline text-white border-white hover:bg-blue-400 hover:border-white">📦 Report Found Item</a>
+        <a href="/id-express-lane" class="btn-outline text-white border-white hover:bg-blue-400 hover:border-white">🎓 Check ID Express Lane</a>
+        <a href="/user/reports" class="btn-outline text-white border-white hover:bg-blue-400 hover:border-white">📋 View All Reports</a>
+    </div>
+</div>
+
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+    <!-- My Lost Items -->
+    <section class="mb-0">
+        <div class="mb-6">
+            <h2 class="text-2xl font-bold text-neutral-dark">📋 My Reported Lost Items</h2>
+        </div>
+        {% if lost_items.items %}
+            <div class="space-y-4">
+                {% for item in lost_items.items %}
+                <div class="card p-6 border-l-4 border-blue-500">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="font-bold text-lg">{{ item.category.replace('_', ' ').title() }}</h3>
+                        <span class="badge-status
+                            {% if item.status == 'reported' %}bg-gray-200 text-gray-800
+                            {% elif item.status == 'matched' %}badge-matched
+                            {% elif item.status == 'approved' %}badge-approved
+                            {% else %}bg-gray-100 text-gray-700
+                            {% endif %}">
+                            {{ item.status.title() }}
+                        </span>
+                    </div>
+                    {% if item.color %}
+                        <p class="text-sm text-gray-600 mb-2">🎨 {{ item.color }}</p>
+                    {% endif %}
+                    <p class="text-sm text-gray-600 mb-2">📍 {{ item.location }}</p>
+                    <p class="text-sm text-gray-600 mb-4">📅 {{ item.date_lost.strftime('%B %d, %Y') }}</p>
+                    {% if item.description %}
+                        <p class="text-sm text-gray-700 mb-4">{{ item.description[:100] }}...</p>
+                    {% endif %}
+                    {% if item.matches %}
+                        <div class="bg-blue-50 border-l-4 border-blue-500 rounded p-3 mb-4">
+                            <p class="font-medium text-sm mb-2">✨ Possible matches found:</p>
+                            <ul class="text-sm space-y-1">
+                                {% for match in item.matches[:2] %}
+                                    <li class="text-gray-700">
+                                        • {{ match.found_item_ref.category.title() }} - Score: {{ match.confidence_score }}%
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                    <a href="/user/view-item/{{ item.id }}" class="btn-secondary w-full">View Details →</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% if lost_items.pages > 1 %}
+                <div class="mt-6 flex justify-center gap-4">
+                    {% if lost_items.has_prev %}
+                        <a href="?page={{ lost_items.prev_num }}" class="btn-secondary">← Previous</a>
+                    {% endif %}
+                    <span class="text-gray-600">Page {{ lost_items.page }} of {{ lost_items.pages }}</span>
+                    {% if lost_items.has_next %}
+                        <a href="?page={{ lost_items.next_num }}" class="btn-secondary">Next →</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="card p-12 text-center">
+                <div class="text-6xl mb-4">📭</div>
+                <p class="text-gray-600 mb-6">You haven't reported any lost items yet.</p>
+                <a href="/user/report-lost" class="btn-primary">Report Your First Item</a>
+            </div>
+        {% endif %}
+    </section>
+    <!-- My Found Items -->
+    <section class="mb-0">
+        <h2 class="text-2xl font-bold mb-6 text-neutral-dark">📦 Items I Found</h2>
+        {% if found_items %}
+            <div class="space-y-4">
+                {% for item in found_items %}
+                <div class="card p-6 border-l-4 border-blue-500">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="font-bold text-lg">{{ item.category.replace('_', ' ').title() }}</h3>
+                        <span class="badge-status
+                            {% if item.status == 'found' %}bg-red-100 text-red-800
+                            {% elif item.status == 'matched' %}badge-matched
+                            {% elif item.status == 'returned' %}bg-green-100 text-green-800
+                            {% else %}bg-gray-100 text-gray-700
+                            {% endif %}">
+                            {{ item.status.title() }}
+                        </span>
+                    </div>
+                    {% if item.color %}
+                        <p class="text-sm text-gray-600 mb-2">🎨 {{ item.color }}</p>
+                    {% endif %}
+                    <p class="text-sm text-gray-600 mb-2">📍 Found at: {{ item.location_found }}</p>
+                    <p class="text-sm text-gray-600 mb-4">📅 {{ item.date_found.strftime('%B %d, %Y') }}</p>
+                    {% if item.description %}
+                        <p class="text-sm text-gray-700 mb-4">{{ item.description[:100] }}...</p>
+                    {% endif %}
+                    {% if item.matches %}
+                        <div class="bg-green-50 border-l-4 border-green-500 rounded p-3 mb-4">
+                            <p class="font-medium text-sm mb-2">✨ Matched with lost reports:</p>
+                            <ul class="text-sm space-y-1">
+                                {% for match in item.matches[:2] %}
+                                    <li class="text-gray-700">
+                                        • {{ match.lost_item_ref.category.title() }} - Score: {{ match.confidence_score }}%
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                    <p class="text-xs text-gray-500 mb-4">📌 Tag: {{ item.item_tag_number }}</p>
+                    <a href="/item/{{ item.id }}" class="btn-secondary w-full">View Details →</a>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="card p-12 text-center">
+                <div class="text-6xl mb-4">🤔</div>
+                <p class="text-gray-600 mb-6">You haven't reported any found items yet.</p>
+                <a href="/user/report-found" class="btn-primary">Report a Found Item</a>
+            </div>
+        {% endif %}
+    </section>
+    <!-- My Claims -->
+    <section class="mb-0">
+        <h2 class="text-2xl font-bold mb-6 text-neutral-dark">🎁 My Claims</h2>
+        {% if claims %}
+            <div class="space-y-4">
+                {% for claim in claims %}
+                <div class="card p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="font-bold text-lg">{{ claim.found_item.category.replace('_', ' ').title() if claim.found_item else 'Item' }}</h3>
+                            <p class="text-sm text-gray-600">Claimed: {{ claim.claimed_at.strftime('%B %d, %Y') }}</p>
+                        </div>
+                        <span class="badge-status
+                            {% if claim.status == 'pending' %}badge-pending
+                            {% elif claim.status == 'approved' %}badge-approved
+                            {% elif claim.status == 'rejected' %}bg-red-100 text-red-800
+                            {% elif claim.status == 'completed' %}bg-green-100 text-green-800
+                            {% endif %}">
+                            {{ claim.status.title() }}
+                        </span>
+                    </div>
+                    {% if claim.found_item %}
+                        <p class="text-sm text-gray-600 mb-2">📍 Found at: {{ claim.found_item.location_found }}</p>
+                        <p class="text-sm text-gray-600 mb-4">🎨 Color: {{ claim.found_item.color or 'Not specified' }}</p>
+                    {% endif %}
+                    {% if claim.status == 'pending' %}
+                        <div class="bg-yellow-50 border border-yellow-200 rounded p-3 mb-4">
+                            <p class="text-sm text-yellow-800">⏳ Your claim is being verified. Admin will review it shortly.</p>
+                        </div>
+                    {% elif claim.status == 'approved' %}
+                        <div class="bg-green-50 border border-green-200 rounded p-3 mb-4">
+                            <p class="text-sm text-green-800">✅ Your claim has been approved!</p>
+                            {% if claim.pickup_instructions %}
+                                <p class="text-sm text-green-800 mt-2">📋 {{ claim.pickup_instructions }}</p>
+                            {% endif %}
+                        </div>
+                    {% elif claim.status == 'rejected' %}
+                        <div class="bg-red-50 border border-red-200 rounded p-3 mb-4">
+                            <p class="text-sm text-red-800">❌ Your claim was not approved.</p>
+                            {% if claim.rejection_reason %}
+                                <p class="text-sm text-red-800 mt-2">{{ claim.rejection_reason }}</p>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    <a href="/user/claim/{{ claim.id }}/view" class="btn-secondary w-full">View Claim Details →</a>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="card p-12 text-center">
+                <div class="text-6xl mb-4">🎁</div>
+                <p class="text-gray-600 mb-6">You haven't made any claims yet.</p>
+                <a href="/" class="btn-primary">Search for Your Items</a>
+            </div>
+        {% endif %}
+    </section>
+</div>
+
+<!-- Security Notice -->
+<div class="mt-12 bg-batstateU-blue text-white rounded-lg p-6 text-center">
+    <p class="font-medium">🛡️ Your BatStateU data is protected.</p>
+    <p class="text-blue-100">All your personal information is encrypted and secure.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Matching Report Details - BatStateU Lost & Found{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <h1 class="text-3xl font-bold text-gray-900 mb-6">Matching Report Details</h1>
+    <div class="bg-white rounded-xl shadow-card p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-2">Lost Item</h2>
+        <p><span class="font-semibold">Category:</span> {{ match.lost_item_ref.category.title() }}</p>
+        <p><span class="font-semibold">Description:</span> {{ match.lost_item_ref.description }}</p>
+        <p><span class="font-semibold">Location:</span> {{ match.lost_item_ref.location }}</p>
+        <p><span class="font-semibold">Date Lost:</span> {{ match.lost_item_ref.date_lost.strftime('%b %d, %Y') }}</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-card p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-2">Found Item</h2>
+        <p><span class="font-semibold">Category:</span> {{ match.found_item_ref.category.title() }}</p>
+        <p><span class="font-semibold">Description:</span> {{ match.found_item_ref.description }}</p>
+        <p><span class="font-semibold">Location Found:</span> {{ match.found_item_ref.location_found }}</p>
+        <p><span class="font-semibold">Date Found:</span> {{ match.found_item_ref.date_found.strftime('%b %d, %Y') }}</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-card p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-2">Match Details</h2>
+        <p><span class="font-semibold">Score:</span> {{ match.confidence_score }}%</p>
+        <p><span class="font-semibold">Reason:</span> {{ match.match_reason }}</p>
+        <p><span class="font-semibold">Created At:</span> {{ match.created_at.strftime('%b %d, %Y %H:%M') }}</p>
+        <p><span class="font-semibold">Admin Verified:</span> {{ 'Yes' if match.admin_verified else 'No' }}</p>
+    </div>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">← Back to Dashboard</a>
+</div>
+{% endblock %}

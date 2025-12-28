@@ -1,0 +1,117 @@
+{% extends "base/layout.html" %}
+
+{% block title %}ID Express Lane - BatStateU Lost & Found{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-xl p-10 mb-8 shadow-lg">
+    <h1 class="text-4xl font-bold mb-4">🎓 ID Express Lane</h1>
+    <p class="text-xl text-blue-100">Fast track for finding lost BatStateU IDs</p>
+</div>
+
+<!-- Instructions -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="card p-6 text-center">
+        <div class="text-4xl mb-3">🔍</div>
+        <h3 class="font-bold mb-2">1. Search</h3>
+        <p class="text-sm text-gray-600">Look through all found BatStateU IDs</p>
+    </div>
+    <div class="card p-6 text-center">
+        <div class="text-4xl mb-3">✅</div>
+        <h3 class="font-bold mb-2">2. Verify</h3>
+        <p class="text-sm text-gray-600">Confirm it's your ID by details</p>
+    </div>
+    <div class="card p-6 text-center">
+        <div class="text-4xl mb-3">📦</div>
+        <h3 class="font-bold mb-2">3. Claim</h3>
+        <p class="text-sm text-gray-600">Claim it and pick up at office</p>
+    </div>
+</div>
+
+<!-- Search Bar -->
+<div class="card p-6 mb-8 shadow-card">
+    <div class="flex gap-4">
+        <input type="text" id="id-search" placeholder="Search by ID number, name, or date..."
+            class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+        <button onclick="searchIDs()" class="btn-primary">Search</button>
+    </div>
+</div>
+
+<!-- Found IDs Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="ids-grid">
+    {% if items.items %}
+        {% for item in items.items %}
+            <div class="card p-6 hover:shadow-hover cursor-pointer border-2 border-blue-300">
+                <div class="text-6xl text-center mb-4">🎓</div>
+                
+                <h3 class="font-bold text-lg text-center mb-4">BatStateU ID</h3>
+                
+                {% if item.color %}
+                    <p class="text-sm text-gray-600 mb-2">📋 Color: {{ item.color }}</p>
+                {% endif %}
+                
+                <p class="text-sm text-gray-600 mb-2">📍 Found at: {{ item.location_found }}</p>
+                <p class="text-sm text-gray-600 mb-4">📅 {{ item.date_found.strftime('%B %d, %Y') }}</p>
+                
+                {% if item.description %}
+                    <p class="text-xs text-gray-600 mb-4 line-clamp-2">{{ item.description }}</p>
+                {% endif %}
+                
+                <button onclick="claimID('{{ item.id }}')" class="btn-primary w-full">
+                    This is My ID! →
+                </button>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-span-full card p-12 text-center">
+            <div class="text-6xl mb-4">🎓</div>
+            <p class="text-gray-600 text-lg">No IDs found at the moment.</p>
+            <p class="text-gray-500 mt-2 mb-6">Check back later or contact the Lost & Found Office directly.</p>
+            <a href="/" class="btn-primary mt-6">Back to Home</a>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Pagination -->
+{% if items.pages and items.pages > 1 %}
+    <div class="mt-8 flex justify-center gap-4">
+        {% if items.has_prev %}
+            <a href="?page={{ items.prev_num }}" class="btn-secondary">← Previous</a>
+        {% endif %}
+        <span class="text-gray-600">Page {{ items.page }} of {{ items.pages }}</span>
+        {% if items.has_next %}
+            <a href="?page={{ items.next_num }}" class="btn-secondary">Next →</a>
+        {% endif %}
+    </div>
+{% endif %}
+
+<!-- Contact Info Section -->
+<div class="mt-12 bg-batstateU-blue text-white rounded-lg p-6 text-center">
+    <h3 class="text-sm text-gray-600 font-bold text-lg mb-3">Can't find your ID?</h3>
+    <p class="text-sm text-gray-600 mb-4">Contact the Lost & Found Office directly</p>
+    <div class="space-y-2">
+        <p class="text-sm text-gray-600 mb-2">📍 Admin Building, Lost & Found Office</p>
+        <p class="text-sm text-gray-600 mb-2">📞 (043) 425-0139</p>
+        <p class="text-sm text-gray-600 mb-2">⏰ Monday-Friday, 9:00 AM - 5:00 PM</p>
+    </div>
+</div>
+
+<script>
+function searchIDs() {
+    const query = document.getElementById('id-search').value;
+    if (query.trim()) {
+        window.location.href = `/?category=identification&q=${encodeURIComponent(query)}`;
+    }
+}
+
+function claimID(itemId) {
+    window.location.href = `/user/claim/${itemId}`;
+}
+
+document.getElementById('id-search')?.addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        searchIDs();
+    }
+});
+</script>
+{% endblock %}
