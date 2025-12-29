@@ -13,6 +13,18 @@ from PIL import Image
 import io
 
 
+def render_email_html(title, body_html, preheader=None, cta_text=None, cta_url=None):
+    """Render the shared email HTML template with provided parts."""
+    try:
+        server_url = current_app.config.get('SERVER_URL', '')
+        tpl = current_app.jinja_env.get_template('email/base.html')
+        return tpl.render(title=title, preheader=preheader, body=body_html, cta_text=cta_text, cta_url=cta_url, server_url=server_url)
+    except Exception:
+        # Fallback: wrap simple html
+        cta_html = f"<p><a href=\"{cta_url}\">{cta_text}</a></p>" if cta_url and cta_text else ''
+        return f"<html><body><h1>{title}</h1><div>{body_html}</div>{cta_html}</body></html>"
+
+
 class MatchingEngine:
     """
     Smart matching system for lost and found items
@@ -95,38 +107,47 @@ class MatchingEngine:
     @staticmethod
     def find_matches(item, min_score=50):
         """
-        Find potential matches for an item.
-        Only strict matches (category, location, and date) are returned.
+        Find potential matches for an item
+        Returns list of matches sorted by confidence score
         """
-        matches = []
         if isinstance(item, LostItem):
+            # Find matching found items
             found_items = FoundItem.query.filter(
                 FoundItem.status.in_(['found', 'matched']),
                 FoundItem.expires_at > datetime.utcnow()
             ).all()
+            
+            matches = []
             for found_item in found_items:
                 result = MatchingEngine.calculate_match_score(item, found_item)
-                if result['score'] == 100:
+                if result['score'] >= min_score:
                     matches.append({
                         'item': found_item,
                         'score': result['score'],
                         'reasons': result['reasons'],
                         'description': result['description']
                     })
+        
         else:  # FoundItem
+            # Find matching lost items
             lost_items = LostItem.query.filter(
                 LostItem.status.in_(['reported', 'matched']),
                 LostItem.expires_at > datetime.utcnow()
             ).all()
+            
+            matches = []
             for lost_item in lost_items:
                 result = MatchingEngine.calculate_match_score(lost_item, item)
-                if result['score'] == 100:
+                if result['score'] >= min_score:
                     matches.append({
                         'item': lost_item,
                         'score': result['score'],
                         'reasons': result['reasons'],
                         'description': result['description']
                     })
+        
+        # Sort by confidence score (highest first)
+        matches.sort(key=lambda x: x['score'], reverse=True)
         return matches
     
     @staticmethod
@@ -161,50 +182,17 @@ class NotificationService:
             return False
         
         subject = "🔍 BatStateU Lost & Found: Possible Match Found!"
-        
-        html_body = f"""
-        <html>
-            <body style="font-family: Arial, sans-serif; color: #374151;">
-                <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-                    <div style="background-color: #0088CB; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-                        <h2 style="margin: 0;">🎉 We Found a Match!</h2>
-                    </div>
-                    
-                    <p>Hi {user.get_full_name()},</p>
-                    
-                    <p>Great news! We found a possible match for your lost <strong>{found_item.get_category_icon()}</strong>.</p>
-                    
-                    <div style="background-color: #F3F4F6; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                        <p><strong>Match Details:</strong></p>
-                        <ul>
-                            <li><strong>Item:</strong> {found_item.description or found_item.category.title()}</li>
-                            <li><strong>Color:</strong> {found_item.color or 'Not specified'}</li>
-                            <li><strong>Found Location:</strong> {found_item.location_found}</li>
-                            <li><strong>Confidence Score:</strong> {match_score}%</li>
-                        </ul>
-                    </div>
-                    
-                    <p>Please visit your dashboard to review and claim this item.</p>
-                    
-                    <div style="text-align: center; margin: 20px 0;">
-                        <a href="http://localhost:5000/dashboard" style="background-color: #0088CB; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">View Match</a>
-                    </div>
-                    
-                    <hr style="border: none; border-top: 1px solid #E5E7EB; margin: 20px 0;">
-                    
-                    <div style="background-color: #0088CB; color: white; padding: 15px; border-radius: 8px;">
-                        <p style="margin: 0; font-size: 12px;"><strong>Your BatStateU data is protected.</strong> This is a secure notification from our Lost & Found Management System.</p>
-                    </div>
-                </div>
-            </body>
-        </html>
-        """
-        
-        msg = Message(
-            subject=subject,
-            recipients=[user.email],
-            html=html_body
-        )
+        body = f"<p>Hi {user.get_full_name()},</p>"
+        body += f"<p>We found a possible match for your lost item.</p>"
+        body += "<div style='background:#F3F4F6;padding:12px;border-radius:8px;margin-top:10px;'>"
+        body += f"<p><strong>Item:</strong> {found_item.description or found_item.category.title()}</p>"
+        body += f"<p><strong>Color:</strong> {found_item.color or 'Not specified'}</p>"
+        body += f"<p><strong>Found Location:</strong> {found_item.location_found}</p>"
+        body += f"<p><strong>Confidence Score:</strong> {match_score}%</p>"
+        body += "</div>"
+        cta = current_app.config.get('SERVER_URL', '') + '/dashboard'
+        html_body = render_email_html(title='Possible Match Found', body_html=body, preheader='Possible match for your lost item', cta_text='View Match', cta_url=cta)
+        msg = Message(subject=subject, recipients=[user.email], html=html_body)
         
         try:
             NotificationService.mail.send(msg)
@@ -243,43 +231,14 @@ class NotificationService:
     def send_claim_approved_email(user, claim):
         """Send email when claim is approved"""
         subject = "✅ BatStateU Lost & Found: Your Item Claim Approved!"
-        
-        html_body = f"""
-        <html>
-            <body style="font-family: Arial, sans-serif; color: #374151;">
-                <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-                    <div style="background-color: #22c55e; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-                        <h2 style="margin: 0;">Claim Approved!</h2>
-                    </div>
-                    
-                    <p>Hi {user.get_full_name()},</p>
-                    
-                    <p>Your claim has been verified and approved. Your item is ready for pickup!</p>
-                    
-                    <div style="background-color: #F3F4F6; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                        <p><strong>Pickup Instructions:</strong></p>
-                        <p>{claim.pickup_instructions or 'Please visit the Lost & Found Office at the Administration Building.'}</p>
-                    </div>
-                    
-                    <div style="text-align: center; margin: 20px 0;">
-                        <a href="{current_app.config['SERVER_URL']}/dashboard" style="background-color: #ED1B2F; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">View Details</a>
-                    </div>
-                    
-                    <hr style="border: none; border-top: 1px solid #E5E7EB; margin: 20px 0;">
-                    
-                    <div style="background-color: #0088CB; color: white; padding: 15px; border-radius: 8px;">
-                        <p style="margin: 0; font-size: 12px;"><strong>Your BatStateU data is protected.</strong> This is a secure notification from our Lost & Found Management System.</p>
-                    </div>
-                </div>
-            </body>
-        </html>
-        """
-        
-        msg = Message(
-            subject=subject,
-            recipients=[user.email],
-            html=html_body
-        )
+        body = f"<p>Hi {user.get_full_name()},</p>"
+        body += "<p>Your claim has been verified and approved. Your item is ready for pickup.</p>"
+        body += "<div style='background:#F3F4F6;padding:12px;border-radius:8px;margin-top:10px;'>"
+        body += f"<p><strong>Pickup Instructions:</strong></p><p>{claim.pickup_instructions or 'Please visit the Lost & Found Office at the Administration Building.'}</p>"
+        body += "</div>"
+        cta = current_app.config.get('SERVER_URL', '') + '/dashboard'
+        html_body = render_email_html(title='Claim Approved', body_html=body, preheader='Your claim has been approved', cta_text='View Details', cta_url=cta)
+        msg = Message(subject=subject, recipients=[user.email], html=html_body)
         
         try:
             NotificationService.mail.send(msg)

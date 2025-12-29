@@ -1,0 +1,42 @@
+{% extends "base/layout.html" %}
+
+{% block title %}FAQ - BatStateU Lost & Found{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h1 class="text-3xl font-bold text-gray-900 mb-4">Frequently Asked Questions</h1>
+    <p class="text-gray-600 mb-6">Quick answers to common questions about reporting, claiming, and recovering items.</p>
+
+    <div class="space-y-4">
+        <details class="card p-4">
+            <summary class="font-semibold cursor-pointer">How do I report a found item?</summary>
+            <div class="mt-2 text-gray-700">Use the "Report Found" form available in your dashboard or click <a href="/report-found" class="text-accent font-medium">Report Found</a>. Provide clear description, location, and a photo if possible.</div>
+        </details>
+
+        <details class="card p-4">
+            <summary class="font-semibold cursor-pointer">How can I claim a found item?</summary>
+            <div class="mt-2 text-gray-700">If you believe an item is yours, submit a claim on the item's page. Admin will review supporting evidence and contact you by email.</div>
+        </details>
+
+        <details class="card p-4">
+            <summary class="font-semibold cursor-pointer">What information do I need to prove ownership?</summary>
+            <div class="mt-2 text-gray-700">Provide identifying details (unique marks, serial numbers, photos) and any supporting documents. The admin may contact you for verification.</div>
+        </details>
+
+        <details class="card p-4">
+            <summary class="font-semibold cursor-pointer">How long do you keep unclaimed items?</summary>
+            <div class="mt-2 text-gray-700">Retention policies may vary; typically items are kept for a limited period. Contact the Lost & Found office for specifics.</div>
+        </details>
+
+        <details class="card p-4">
+            <summary class="font-semibold cursor-pointer">Can I request an item be mailed to me?</summary>
+            <div class="mt-2 text-gray-700">We generally do not mail items. If special arrangements are needed, contact the office and provide relevant details.</div>
+        </details>
+    </div>
+
+    <div class="mt-8 flex flex-col md:flex-row md:items-center md:space-x-4">
+        <a href="/contact" class="btn-outline w-full md:w-auto mb-3 md:mb-0">Contact Lost & Found</a>
+        <a href="/report-found" class="btn-primary w-full md:w-auto">Report Found / Claim</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Notifications - Admin{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-2xl font-bold">Notifications</h1>
+</div>
+
+<div class="bg-white rounded-xl shadow-card overflow-hidden">
+    <table class="w-full">
+        <thead class="bg-gray-50 border-b">
+            <tr>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Recipient</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Type</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Subject</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Sent</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Actions</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y">
+            {% for note in notes.items %}
+            <tr>
+                <td class="px-6 py-4">{{ note.recipient.get_full_name() if note.recipient else 'System' }}</td>
+                <td class="px-6 py-4">{{ note.notification_type }}</td>
+                <td class="px-6 py-4">{{ note.subject }}</td>
+                <td class="px-6 py-4 text-sm">{{ note.sent_at.strftime('%b %d, %Y %H:%M') }}</td>
+                <td class="px-6 py-4"><a href="/admin/notifications/{{ note.id }}" class="text-accent hover:underline">View</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="mt-4">{% if notes.has_prev %}<a href="?page={{ notes.prev_num }}" class="btn-outline">Previous</a>{% endif %} {% if notes.has_next %}<a href="?page={{ notes.next_num }}" class="btn-outline">Next</a>{% endif %}</div>
+{% endblock %}

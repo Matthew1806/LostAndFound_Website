@@ -3,12 +3,15 @@ Main routes - Landing page, search, item details
 Public-facing features of the application
 """
 
-from flask import Blueprint, render_template, request, jsonify
-from models import db, FoundItem, LostItem, ItemCategory, ItemStatus
+from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, current_app
+from flask_login import current_user
+from models import db, FoundItem, LostItem, ItemCategory, ItemStatus, User, Notification
 from datetime import datetime
 from sqlalchemy import or_, and_
 
 main_bp = Blueprint('main', __name__)
+
+from utils import NotificationService, render_email_html
 
 
 @main_bp.route('/')
@@ -187,3 +190,72 @@ def faq():
 def privacy():
     """Privacy policy page"""
     return render_template('main/privacy.html')
+
+
+@main_bp.route('/contact', methods=['GET', 'POST'])
+def contact():
+    """Contact form — sends messages to the Lost & Found admin email"""
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        email = request.form.get('email', '').strip()
+        subject = request.form.get('subject', '').strip() or 'Website Contact'
+        message = request.form.get('message', '').strip()
+
+        # If user is logged in, override submitted name/email with their account values
+        if current_user.is_authenticated:
+            try:
+                name = current_user.get_full_name() or name
+            except Exception:
+                name = getattr(current_user, 'name', name)
+            email = getattr(current_user, 'email', email)
+
+        if not email or not message:
+            flash('Please provide your email and a message.', 'danger')
+            return render_template('main/contact.html', name=name, email=email, subject=subject, message=message)
+
+        # Ensure mail is initialized
+        if NotificationService.mail is None:
+            current_app.logger.error('Mail service not initialized')
+            flash('Mail service is not available right now. Try again later.', 'danger')
+            return render_template('main/contact.html')
+
+        try:
+            from flask_mail import Message
+            admin_email = current_app.config.get('MAIL_USERNAME', 'i.am.matthewcudala@gmail.com')
+
+            safe_message = (message or '').replace('\n', '<br/>')
+            body = f"<p><strong>From:</strong> {name or 'Anonymous'} &lt;{email}&gt;</p>"
+            body += f"<p><strong>Subject:</strong> {subject}</p>"
+            body += f"<div style='background:#F3F4F6;padding:12px;border-radius:6px;margin-top:10px;'>{safe_message}</div>"
+            reply_link = current_app.config.get('SERVER_URL', '') + f"/admin/contact/{current_user.id if current_user.is_authenticated else ''}"
+            html_body = render_email_html(title='New Contact Message', body_html=body, preheader=f'Contact form: {subject}', cta_text='Open Admin Reply', cta_url=reply_link)
+
+            msg = Message(subject=f"{subject} — Contact Form", recipients=[admin_email], html=html_body)
+
+            NotificationService.mail.send(msg)
+
+            # Log notification for admin (recipient)
+            admin_user = None
+            if admin_email:
+                admin_user = User.query.filter_by(email=admin_email).first()
+            if not admin_user:
+                admin_user = User.query.filter_by(role='admin').first()
+
+            if admin_user:
+                note = Notification(
+                    user_id=admin_user.id,
+                    notification_type='contact_message',
+                    subject=f"{subject} — Contact Form",
+                    message=f"From: {name or 'Anonymous'} <{email}>\n\n{message}",
+                    delivery_status='sent'
+                )
+                db.session.add(note)
+                db.session.commit()
+
+            flash('Your message has been sent. Thank you!', 'success')
+            return redirect(url_for('main.index'))
+        except Exception as e:
+            current_app.logger.error(f"Failed to send contact message: {str(e)}")
+            flash('Failed to send your message. Please try again later.', 'danger')
+
+    return render_template('main/contact.html')

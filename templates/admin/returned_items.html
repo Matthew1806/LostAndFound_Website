@@ -1,0 +1,50 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Returned Items - Admin{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-3xl font-bold">Returned Items</h1>
+    <p class="text-gray-600">Items that have been returned to owners — view-only inventory.</p>
+</div>
+
+<div class="bg-white rounded-xl shadow-card overflow-hidden">
+    <table class="w-full">
+        <thead class="bg-gray-50 border-b">
+            <tr>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Item</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Category</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Finder</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Returned At</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Storage</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Actions</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y">
+            {% if items and items.items %}
+                {% for item in items.items %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4">
+                            <div class="font-medium">{{ item.category.replace('_',' ').title() }}</div>
+                            <div class="text-sm text-gray-600">{{ item.description or '' }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-sm">{{ item.category.replace('_',' ').title() }}</td>
+                        <td class="px-6 py-4 text-sm">{% if item.finder %}{{ item.finder.get_full_name() }}{% else %}System{% endif %}</td>
+                        <td class="px-6 py-4 text-sm">{{ item.updated_at.strftime('%b %d, %Y') }}</td>
+                        <td class="px-6 py-4 text-sm">{{ item.storage_location or 'N/A' }}</td>
+                        <td class="px-6 py-4 text-sm">
+                            <a href="/admin/items/{{ item.id }}" class="text-accent hover:underline">View</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="6" class="px-6 py-8 text-center text-gray-600">No returned items yet.</td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<a href="/admin/manage-items" class="btn-primary mt-6">Back to Manage Items</a>
+{% endblock %}

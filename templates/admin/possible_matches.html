@@ -1,0 +1,65 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Possible Matches - Admin{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-2xl font-bold">Possible Matches</h1>
+    <p class="text-gray-600">Manual review list for possible matches (low threshold results included).</p>
+</div>
+
+<div class="card p-6 mb-6">
+    <h2 class="font-semibold">Base Item</h2>
+    <div class="mt-2">
+        {% if base_type == 'found' %}
+            <p><strong>Found Item:</strong> {{ base_item.category.replace('_',' ').title() }} — {{ base_item.description or 'No description' }}</p>
+            <p class="text-sm text-gray-600">Location: {{ base_item.location_found }} | Date: {{ base_item.date_found.strftime('%b %d, %Y') }}</p>
+        {% else %}
+            <p><strong>Lost Report:</strong> {{ base_item.category.replace('_',' ').title() }} — {{ base_item.description or 'No description' }}</p>
+            <p class="text-sm text-gray-600">Location: {{ base_item.location }} | Date: {{ base_item.date_lost.strftime('%b %d, %Y') }}</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-card overflow-hidden">
+    <table class="w-full">
+        <thead class="bg-gray-50 border-b">
+            <tr>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Candidate Item</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Location</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Date</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Score</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold">Actions</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y">
+            {% if matches and matches|length > 0 %}
+                {% for m in matches %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4">
+                            <div class="font-medium">{{ m.item.category.replace('_',' ').title() }}</div>
+                            <div class="text-sm text-gray-600">{{ m.item.description or '' }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-sm">{% if base_type == 'found' %}{{ m.item.location }}{% else %}{{ m.item.location_found }}{% endif %}</td>
+                        <td class="px-6 py-4 text-sm">{% if base_type == 'found' %}{{ m.item.date_lost.strftime('%b %d, %Y') }}{% else %}{{ m.item.date_found.strftime('%b %d, %Y') }}{% endif %}</td>
+                        <td class="px-6 py-4 text-sm">{{ m.score }}%</td>
+                        <td class="px-6 py-4 text-sm">
+                            {% if base_type == 'found' %}
+                                <a href="/admin/reports/{{ m.item.id }}" class="text-accent hover:underline">View Lost Report</a>
+                            {% else %}
+                                <a href="/admin/items/{{ m.item.id }}" class="text-accent hover:underline">View Found Item</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="5" class="px-6 py-8 text-center text-gray-600">No potential matches found.</td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<a href="/admin/manage-items" class="btn-primary mt-6">Back to Manage Items</a>
+{% endblock %}

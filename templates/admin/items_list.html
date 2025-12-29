@@ -38,6 +38,7 @@
             <tr>
                 <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Item</th>
                 <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Category</th>
+                <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Reporter</th>
                 <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Location</th>
                 <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Date Found</th>
                 <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Status</th>
@@ -53,10 +54,13 @@
                             {% if item.color %}<div class="text-sm text-gray-600">{{ item.color }}</div>{% endif %}
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ item.category.replace('_', ' ').title() }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">{% if item.finder %}{{ item.finder.get_full_name() }}{% else %}System{% endif %}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ item.location_found }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ item.date_found.strftime('%b %d, %Y') }}</td>
                         <td class="px-6 py-4">
-                            {% if item.claimed %}
+                            {% if item.status == 'returned' %}
+                                <span class="badge-approved">Returned</span>
+                            {% elif item.claimed %}
                                 <span class="badge-approved">✓ Claimed</span>
                             {% elif item.matched_count > 0 %}
                                 <span class="badge-matched">⚡ {{ item.matched_count }} Match</span>
@@ -65,9 +69,16 @@
                             {% endif %}
                         </td>
                         <td class="px-6 py-4 text-sm">
-                            <a href="/admin/items/{{ item.id }}/edit" class="text-accent hover:underline">Edit</a>
-                            <span class="text-gray-300 mx-2">|</span>
-                            <a href="/admin/items/{{ item.id }}/delete" class="text-red-600 hover:underline">Delete</a>
+                            <a href="/admin/items/{{ item.id }}/possible-matches" class="text-indigo-600 hover:underline mr-2">View Possible Matches</a>
+                            {% if item.status == 'returned' %}
+                                <a href="/admin/items/{{ item.id }}" class="text-accent hover:underline">View</a>
+                            {% else %}
+                                <a href="/admin/items/{{ item.id }}/edit" class="text-accent hover:underline">Edit</a>
+                                <span class="text-gray-300 mx-2">|</span>
+                                <form method="post" action="/admin/items/{{ item.id }}/delete" style="display:inline;">
+                                    <button class="text-red-600" onclick="return confirm('Delete this item?')">Delete</button>
+                                </form>
+                            {% endif %}
                         </td>
                     </tr>
                 {% endfor %}
@@ -81,6 +92,8 @@
         </tbody>
     </table>
 </div>
+    <a href="/admin/manage-items" class="btn-primary mt-12">Back to Manage Items</a>
+
 
 <!-- Pagination -->
 {% if items.pages > 1 %}

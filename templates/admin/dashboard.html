@@ -38,15 +38,12 @@
 </div>
 
 
-<!-- Quick Actions (Fast Logging) -->
+<!-- Quick Actions (Fast Admin Shortcuts) -->
 <div class="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-xl p-8 mb-8 shadow-lg">
-    <p class="mb-4 font-semibold text-lg">⚡ Fast Admin Actions (≤10 seconds per item):</p>
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-        <a href="/admin/log-found" class="btn-outline text-white border-white hover:bg-blue-400 hover:border-white">📦 Log Found Item</a>
-        <a href="/admin/claims/pending" class="btn-outline text-white border-white hover:bg-blue-400 hover:border-white">📝 Review Claims</a>
-        <a href="/admin/items" class="btn-outline text-white border-white hover:bg-blue-400 hover:border-white">📋 Manage Found Items</a>
-        <a href="/admin/reports" class="btn-outline text-white border-white hover:bg-blue-400 hover:border-white">📊 Manage Lost Items</a>
-        <a href="/admin/match" class="btn-outline text-white border-white hover:bg-blue-400 hover:border-white focus:ring-2 focus:ring-white focus:outline-none transition">🔗 Matching Reports</a>
+    <p class="mb-4 font-semibold text-lg">⚡ Fast Admin Actions:</p>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <a href="/admin/manage-items" class="btn-outline text-white border-white hover:bg-blue-400 hover:border-white">📦 Manage Items</a>
+        <a href="/admin/users" class="btn-outline text-white border-white hover:bg-blue-400 hover:border-white">👥 Manage Users</a>
     </div>
 </div>
 
@@ -102,13 +99,13 @@
 </div>
 
 <!-- Recent Found Items -->
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-10 mb-10">
     <!-- Recent Found Items -->
-    <section>
+    <section class="flex flex-col">
         <h2 class="text-2xl font-bold mb-4 text-gray-900">Recent Found Items</h2>
-        <div class="space-y-4">
+        <div class="space-y-4 flex-1">
             {% for item in recent_found %}
-                <div class="card p-4">
+                <div class="card p-4 mb-4">
                     <div class="flex justify-between items-start mb-2">
                         <div>
                             <h3 class="font-bold">{{ item.category.replace('_', ' ').title() }}</h3>
@@ -121,13 +118,13 @@
                 </div>
             {% endfor %}
         </div>
-        <a href="/admin/items" class="btn-secondary w-full mt-8">View All Found Items →</a>
+        <a href="/admin/items" class="btn-secondary w-full mt-4 mb-10 text-center">View All Found Items →</a>
     </section>
     
     <!-- Pending Claims -->
-    <section>
+    <section class=" flex flex-col">
         <h2 class="text-2xl font-bold mb-4 text-gray-900">Pending Claims</h2>
-        <div class="space-y-4">
+        <div class="space-y-4 flex-1">
             {% for claim in recent_claims %}
                 <div class="card p-4">
                     <div class="flex justify-between items-start mb-2">
@@ -148,7 +145,7 @@
                 </div>
             {% endfor %}
         </div>
-        <a href="/admin/claims/pending" class="btn-secondary w-full mt-4">Review All Claims →</a>
+        <a href="/admin/claims/pending" class="btn-secondary w-full mt-4 mb-10 text-center">Review All Claims →</a>
     </section>
 </div>
 

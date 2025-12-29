@@ -5,11 +5,11 @@
 {% block content %}
 <div class="max-w-4xl mx-auto">
     <div class="mb-8">
-        <a href="{{ url_for('admin.items_list') }}" class="text-blue-600 hover:text-blue-800 mb-4 inline-flex items-center">
+        <a href="{{ url_for('admin.manage_items') }}" class="text-blue-600 hover:text-blue-800 mb-4 inline-flex items-center">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
             </svg>
-            Back to Items
+            ← Back to Manage Items
         </a>
         <h1 class="text-4xl font-bold text-gray-900 mb-2">✏️ Edit Found Item</h1>
         <p class="text-gray-600">Item ID: {{ item.id }} | Status: <span class="badge badge-{% if item.status == 'returned' %}success{% elif item.status == 'unclaimed' %}warning{% else %}info{% endif %}">{{ item.status.upper() }}</span></p>

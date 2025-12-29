@@ -6,8 +6,9 @@ Fast logging, bulk actions, verification, reporting
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from functools import wraps
-from models import db, FoundItem, LostItem, Claim, ItemMatch, Notification, ItemStatus, ItemCategory
-from utils import MatchingEngine, FileUploadService, NotificationService
+from models import db, FoundItem, LostItem, Claim, ItemMatch, Notification, ItemStatus, ItemCategory, User
+from utils import MatchingEngine, FileUploadService, NotificationService, render_email_html
+from flask import current_app
 from datetime import datetime, timedelta
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
@@ -179,24 +180,98 @@ def items_list():
     status_filter = request.args.get('status', '')
     category_filter = request.args.get('category', '')
     
-    query = FoundItem.query
-    
-    if status_filter:
+    # By default, do not include returned items in the regular Found Items inventory.
+    # If an explicit status=returned filter is provided, show only returned items.
+    if status_filter == ItemStatus.RETURNED:
+        query = FoundItem.query.filter_by(status=ItemStatus.RETURNED)
+    else:
+        query = FoundItem.query.filter(FoundItem.status != ItemStatus.RETURNED)
+
+    if status_filter and status_filter != ItemStatus.RETURNED:
         query = query.filter_by(status=status_filter)
-    
+
     if category_filter:
         query = query.filter_by(category=category_filter)
-    
+
     items = query.order_by(FoundItem.date_found.desc())\
         .paginate(page=page, per_page=20)
     
     categories = ItemCategory.CHOICES
     statuses = ItemStatus.CHOICES
     
+    if status_filter == ItemStatus.RETURNED:
+        # Use a dedicated returned-items template
+        return render_template('admin/returned_items.html', items=items)
+
     return render_template('admin/items_list.html',
                           items=items,
                           categories=categories,
                           statuses=statuses)
+
+
+@admin_bp.route('/items/<item_id>/possible-matches')
+@login_required
+@admin_required
+def possible_matches_for_found(item_id):
+    """Show possible lost-item matches for a found item (manual review)"""
+    item = FoundItem.query.get_or_404(item_id)
+    # For manual review, show ALL lost reports so admin can visually compare
+    candidates = LostItem.query.order_by(LostItem.reported_at.desc()).all()
+    matches = []
+    for cand in candidates:
+        score = MatchingEngine.calculate_match_score(cand, item)['score']
+        matches.append({'item': cand, 'score': score})
+    return render_template('admin/possible_matches.html', base_item=item, matches=matches, base_type='found')
+
+
+@admin_bp.route('/reports/<lost_item_id>/possible-matches')
+@login_required
+@admin_required
+def possible_matches_for_lost(lost_item_id):
+    """Show possible found-item matches for a lost item (manual review)"""
+    item = LostItem.query.get_or_404(lost_item_id)
+    # For manual review, show ALL found items so admin can visually compare
+    candidates = FoundItem.query.order_by(FoundItem.date_found.desc()).all()
+    matches = []
+    for cand in candidates:
+        score = MatchingEngine.calculate_match_score(item, cand)['score']
+        matches.append({'item': cand, 'score': score})
+    return render_template('admin/possible_matches.html', base_item=item, matches=matches, base_type='lost')
+
+
+@admin_bp.route('/reports/<lost_item_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_lost_item(lost_item_id):
+    """Edit lost item report details"""
+    item = LostItem.query.get_or_404(lost_item_id)
+    if request.method == 'POST':
+        item.category = request.form.get('category', item.category)
+        item.color = request.form.get('color', item.color)
+        item.description = request.form.get('description', item.description)
+        item.location = request.form.get('location', item.location)
+        # parse date_lost if provided
+        date_lost = request.form.get('date_lost')
+        if date_lost:
+            try:
+                item.date_lost = datetime.strptime(date_lost, '%Y-%m-%d')
+            except ValueError:
+                pass
+        db.session.commit()
+        flash('Lost report updated', 'success')
+        return redirect(url_for('admin.reports'))
+
+    categories = ItemCategory.CHOICES
+    return render_template('admin/edit_lost_item.html', item=item, categories=categories)
+
+
+@admin_bp.route('/items/<item_id>')
+@login_required
+@admin_required
+def view_found_item(item_id):
+    """View details of a found item"""
+    item = FoundItem.query.get_or_404(item_id)
+    return render_template('admin/view_found_item.html', item=item)
 
 
 @admin_bp.route('/claims/pending')
@@ -414,3 +489,148 @@ def reports():
     reports = LostItem.query.order_by(LostItem.reported_at.desc()).all()
 
     return render_template('admin/reports.html', stats=stats, reports=reports)
+
+
+@admin_bp.route('/manage-items')
+@login_required
+@admin_required
+def manage_items():
+    """Aggregated Manage Items page showing summaries and quick views"""
+    # Counts
+    total_lost = LostItem.query.count()
+    total_found = FoundItem.query.count()
+    total_matches = ItemMatch.query.count()
+    total_pending = Claim.query.filter_by(status='pending').count()
+    total_returned = FoundItem.query.filter_by(status=ItemStatus.RETURNED).count()
+
+    return render_template('admin/manage_items.html',
+                          total_lost=total_lost,
+                          total_found=total_found,
+                          total_matches=total_matches,
+                          total_pending=total_pending,
+                          total_returned=total_returned)
+
+
+@admin_bp.route('/match')
+@login_required
+@admin_required
+def match_reports():
+    matches = ItemMatch.query.order_by(ItemMatch.created_at.desc()).all()
+    return render_template('admin/match_reports.html', matches=matches)
+
+
+@admin_bp.route('/users')
+@login_required
+@admin_required
+def users_list():
+    page = request.args.get('page', 1, type=int)
+    users = User.query.order_by(User.created_at.desc()).paginate(page=page, per_page=20)
+    return render_template('admin/users_list.html', users=users)
+
+
+@admin_bp.route('/users/<user_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_user(user_id):
+    user = User.query.get_or_404(user_id)
+    if request.method == 'POST':
+        user.first_name = request.form.get('first_name', user.first_name)
+        user.last_name = request.form.get('last_name', user.last_name)
+        user.email = request.form.get('email', user.email)
+        user.role = request.form.get('role', user.role)
+        user.is_verified = True if request.form.get('is_verified') == 'on' else False
+        db.session.commit()
+        flash('User updated', 'success')
+        return redirect(url_for('admin.users_list'))
+    return render_template('admin/user_edit.html', user=user)
+
+
+@admin_bp.route('/users/<user_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_user(user_id):
+    user = User.query.get_or_404(user_id)
+    db.session.delete(user)
+    db.session.commit()
+    flash('User deleted', 'info')
+    return redirect(url_for('admin.users_list'))
+
+
+@admin_bp.route('/notifications')
+@login_required
+@admin_required
+def notifications_list():
+    page = request.args.get('page', 1, type=int)
+    notes = Notification.query.order_by(Notification.sent_at.desc()).paginate(page=page, per_page=20)
+    return render_template('admin/notifications.html', notes=notes)
+
+
+@admin_bp.route('/notifications/<note_id>')
+@login_required
+@admin_required
+def view_notification(note_id):
+    note = Notification.query.get_or_404(note_id)
+    if not note.read_at:
+        note.read_at = datetime.utcnow()
+        db.session.commit()
+    return render_template('admin/notification_view.html', note=note)
+
+
+@admin_bp.route('/contact/<user_id>', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def contact_user(user_id):
+    """Admin reply form — send email from admin Gmail to a user"""
+    user = User.query.get_or_404(user_id)
+
+    if request.method == 'POST':
+        subject = request.form.get('subject', '').strip() or f'Reply from Lost & Found'
+        message_body = request.form.get('message', '').strip()
+
+        if not message_body:
+            flash('Please enter a message before sending.', 'danger')
+            return render_template('admin/contact_user.html', user=user, subject=subject, message=message_body)
+
+        try:
+            from flask_mail import Message
+            # Use configured mail username as sender (Gmail account)
+            admin_sender = current_app.config.get('MAIL_USERNAME', 'i.am.matthewcudala@gmail.com')
+
+            # Try to find original contact message for context
+            orig_note = Notification.query.filter_by(notification_type='contact_message').filter(Notification.message.ilike(f"%{user.email}%")).order_by(Notification.sent_at.desc()).first()
+            orig_html = ''
+            if orig_note:
+                # simple quote
+                quoted = orig_note.message.replace('\n', '<br/>')
+                orig_html = f"<hr/><p><strong>Original message:</strong></p><div style='background:#F3F4F6;padding:10px;border-radius:6px'>{quoted}</div>"
+
+            safe_message = message_body.replace('\n', '<br/>')
+            body = f"<p><strong>TO:</strong> {user.get_full_name()} &lt;{user.email}&gt;</p>"
+            body += f"<p><strong>From (Admin):</strong> {current_user.get_full_name()} &lt;{admin_sender}&gt;</p>"
+            body += f"<h3 style='background:#0088CB;color:#fff;padding:10px;border-radius:6px'>{subject}</h3>"
+            body += f"<div style='margin-top:10px'>{safe_message}</div>"
+            body += orig_html
+
+            html_body = render_email_html(title=subject, body_html=body, preheader=f'Message from {current_user.get_full_name()}')
+
+            msg = Message(subject=subject, recipients=[user.email], html=html_body, sender=admin_sender)
+            NotificationService.mail.send(msg)
+
+            # Log notification for the user
+            note = Notification(
+                user_id=user.id,
+                notification_type='admin_reply',
+                subject=subject,
+                message=message_body,
+                delivery_status='sent'
+            )
+            db.session.add(note)
+            db.session.commit()
+
+            flash('Reply sent to user successfully.', 'success')
+            return redirect(request.referrer or url_for('admin.reports'))
+        except Exception as e:
+            current_app.logger.error(f'Failed to send admin reply: {str(e)}')
+            flash('Failed to send reply. Check mail configuration.', 'danger')
+
+    return render_template('admin/contact_user.html', user=user)

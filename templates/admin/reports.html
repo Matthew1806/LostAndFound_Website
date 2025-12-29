@@ -83,7 +83,10 @@
                         <td class="px-6 py-4 text-sm">
                             <a href="/admin/reports/{{ report.id }}" class="text-accent hover:underline">View</a>
                             <span class="text-gray-300 mx-2">|</span>
+                            <a href="/admin/reports/{{ report.id }}/edit" class="text-accent hover:underline mr-2">Edit</a>
+                            <a href="/admin/reports/{{ report.id }}/possible-matches" class="text-indigo-600 hover:underline mr-2">View Possible Matches</a>
                             {% if report.reporter %}
+                                <span class="text-gray-300 mx-2">|</span>
                                 <a href="/admin/contact/{{ report.reporter.id }}" class="text-accent hover:underline">Contact</a>
                             {% endif %}
                         </td>
@@ -99,4 +102,5 @@
         </tbody>
     </table>
 </div>
+<a href="/admin/manage-items" class="btn-primary mt-12">Back to Manage Items</a>
 {% endblock %}

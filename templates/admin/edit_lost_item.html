@@ -1,0 +1,57 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Edit Lost Report - Admin{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="mb-8">
+        <a href="{{ url_for('admin.manage_items') }}" class="text-blue-600 hover:text-blue-800 mb-4 inline-flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            ← Back to Manage Items
+        </a>
+        <h1 class="text-4xl font-bold text-gray-900 mb-2">✏️ Edit Lost Report</h1>
+        <p class="text-gray-600">Report ID: {{ item.id }} | Reporter: {{ item.reporter.get_full_name() if item.reporter else 'N/A' }}</p>
+    </div>
+
+    <form method="POST" class="card p-8">
+        <div class="space-y-6">
+            <div>
+                <label for="category" class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                <select id="category" name="category" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                    <option value="">Select category...</option>
+                    {% for cat_id, cat_name in categories %}
+                        <option value="{{ cat_id }}" {% if item.category == cat_id %}selected{% endif %}>{{ cat_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="color" class="block text-sm font-medium text-gray-700 mb-2">Color</label>
+                <input type="text" id="color" name="color" value="{{ item.color or '' }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+            </div>
+
+            <div>
+                <label for="location" class="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                <input type="text" id="location" name="location" value="{{ item.location or '' }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+            </div>
+
+            <div>
+                <label for="date_lost" class="block text-sm font-medium text-gray-700 mb-2">Date Lost</label>
+                <input type="date" id="date_lost" name="date_lost" value="{{ item.date_lost.strftime('%Y-%m-%d') if item.date_lost else '' }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+            </div>
+
+            <div>
+                <label for="description" class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                <textarea id="description" name="description" rows="5" class="w-full px-4 py-2 border border-gray-300 rounded-lg">{{ item.description or '' }}</textarea>
+            </div>
+
+            <div class="flex gap-4 pt-6">
+                <button type="submit" class="btn btn-primary flex-1">💾 Save Changes</button>
+                <a href="{{ url_for('admin.reports') }}" class="btn btn-outline flex-1 text-center">✕ Cancel</a>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -26,6 +26,6 @@
         <p><span class="font-semibold">Created At:</span> {{ match.created_at.strftime('%b %d, %Y %H:%M') }}</p>
         <p><span class="font-semibold">Admin Verified:</span> {{ 'Yes' if match.admin_verified else 'No' }}</p>
     </div>
-    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">← Back to Dashboard</a>
+    <a href="{{ url_for('admin.manage_items') }}" class="btn btn-secondary">← Back to Manage Items</a>
 </div>
 {% endblock %}

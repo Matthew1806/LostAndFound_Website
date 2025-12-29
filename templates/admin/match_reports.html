@@ -28,10 +28,12 @@
                     <td class="px-4 py-2 text-sm">
                         <span class="font-semibold">[Lost]</span> {{ match.lost_item_ref.category.title() }}<br>
                         <span class="text-gray-500">{{ match.lost_item_ref.description|truncate(30) }}</span>
+                        <div class="text-xs text-gray-600 mt-1">Reporter: {{ match.lost_item_ref.reporter.get_full_name() if match.lost_item_ref.reporter else 'N/A' }}</div>
                     </td>
                     <td class="px-4 py-2 text-sm">
                         <span class="font-semibold">[Found]</span> {{ match.found_item_ref.category.title() }}<br>
                         <span class="text-gray-500">{{ match.found_item_ref.description|truncate(30) }}</span>
+                        <div class="text-xs text-gray-600 mt-1">Finder: {{ match.found_item_ref.finder.get_full_name() if match.found_item_ref.finder else 'System' }}</div>
                     </td>
                     <td class="px-4 py-2 text-sm">{{ match.confidence_score }}%</td>
                     <td class="px-4 py-2 text-sm">{{ match.match_reason|truncate(30) }}</td>
@@ -53,5 +55,5 @@
     </div>
     {% endif %}
 </div>
-<a href="/admin/dashboard" class="btn-secondary">← Back to Dashboard</a>
+<a href="/admin/manage-items" class="btn-secondary">← Back to Manage Items</a>
 {% endblock %}

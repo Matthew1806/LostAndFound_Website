@@ -7,7 +7,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_user, logout_user, login_required, current_user
 from models import db, User
 from email_validator import validate_email, EmailNotValidError
-from utils import NotificationService
+from utils import NotificationService, render_email_html
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -83,49 +83,16 @@ def register():
         try:
             from flask_mail import Message
             from flask import current_app
-            msg = Message(
-                subject='📧 BatStateU Lost & Found - Verify Your Email',
-                recipients=[user.email],
-                html=f"""
-                <html>
-                    <body style="font-family: Arial, sans-serif; color: #374151;">
-                        <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-                            <div style="background-color: #0088CB; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-                                <h2 style="margin: 0;">📧 Verify Your Email</h2>
-                            </div>
-                            
-                            <p>Hi {user.get_full_name()},</p>
-                            
-                            <p>Welcome to BatStateU Lost & Found! To complete your registration, please verify your email address using the code below:</p>
-                            
-                            <div style="background-color: #F3F4F6; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center;">
-                                <p style="margin: 0; font-size: 12px; color: #6B7280;">Your verification code:</p>
-                                <p style="margin: 10px 0; font-size: 32px; font-weight: bold; letter-spacing: 4px; color: #0088CB;">{verification_code}</p>
-                                <p style="margin: 0; font-size: 12px; color: #6B7280;">This code expires in 24 hours</p>
-                            </div>
-                            
-                            <p>Or click the link below to verify:</p>
-                            <div style="text-align: center; margin: 20px 0;">
-                                <a href="http://localhost:5000/auth/verify-email?email={user.email}&code={verification_code}" 
-                                   style="background-color: #0088CB; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
-                                   Verify Email
-                                </a>
-                            </div>
-                            
-                            <hr style="border: none; border-top: 1px solid #E5E7EB; margin: 20px 0;">
-                            
-                            <p style="font-size: 12px; color: #6B7280;">
-                                If you didn't create this account, please ignore this email.<br>
-                                Your account is secure and no one can use it until you verify your email.
-                            </p>
-                        </div>
-                    </body>
-                </html>
-                """
-            )
+            body = f"<p>Hi {user.get_full_name()},</p>"
+            body += "<p>Welcome to BatStateU Lost & Found! To complete your registration, please verify your email address using the code below:</p>"
+            body += "<div style='background:#F3F4F6;padding:20px;border-radius:8px;margin:20px 0;text-align:center;'>"
+            body += f"<p style='margin:0;font-size:12px;color:#6B7280;'>Your verification code:</p><p style='margin:10px 0;font-size:32px;font-weight:bold;letter-spacing:4px;color:#0088CB;'>{verification_code}</p>"
+            body += "<p style='margin:0;font-size:12px;color:#6B7280;'>This code expires in 24 hours</p></div>"
+            verify_url = current_app.config.get('SERVER_URL', '') + f"/auth/verify-email?email={user.email}&code={verification_code}"
+            html_body = render_email_html(title='Verify Your Email', body_html=body, preheader='Verify your BatStateU account', cta_text='Verify Email', cta_url=verify_url)
             from flask_mail import Mail
             mail = Mail(current_app)
-            mail.send(msg)
+            mail.send(Message(subject='📧 BatStateU Lost & Found - Verify Your Email', recipients=[user.email], html=html_body))
         except Exception as e:
             current_app.logger.error(f"Failed to send verification email: {str(e)}")
         
@@ -252,31 +219,14 @@ def resend_verification():
     try:
         from flask_mail import Message
         from flask import current_app
-        msg = Message(
-            subject='📧 BatStateU Lost & Found - New Verification Code',
-            recipients=[user.email],
-            html=f"""
-            <html>
-                <body style="font-family: Arial, sans-serif; color: #374151;">
-                    <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-                        <div style="background-color: #0088CB; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-                            <h2 style="margin: 0;">📧 New Verification Code</h2>
-                        </div>
-                        
-                        <p>Your new verification code is:</p>
-                        
-                        <div style="background-color: #F3F4F6; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center;">
-                            <p style="margin: 0; font-size: 32px; font-weight: bold; letter-spacing: 4px; color: #0088CB;">{verification_code}</p>
-                            <p style="margin: 10px 0; font-size: 12px; color: #6B7280;">This code expires in 24 hours</p>
-                        </div>
-                    </div>
-                </body>
-            </html>
-            """
-        )
+        body = f"<p>Your new verification code is:</p>"
+        body += "<div style='background:#F3F4F6;padding:20px;border-radius:8px;margin:20px 0;text-align:center;'>"
+        body += f"<p style='margin:0;font-size:32px;font-weight:bold;letter-spacing:4px;color:#0088CB;'>{verification_code}</p>"
+        body += "<p style='margin:10px 0;font-size:12px;color:#6B7280;'>This code expires in 24 hours</p></div>"
+        html_body = render_email_html(title='New Verification Code', body_html=body, preheader='Your new verification code')
         from flask_mail import Mail
         mail = Mail(current_app)
-        mail.send(msg)
+        mail.send(Message(subject='📧 BatStateU Lost & Found - New Verification Code', recipients=[user.email], html=html_body))
         flash('Verification code sent to your email', 'success')
     except Exception as e:
         current_app.logger.error(f"Failed to send verification email: {str(e)}")
